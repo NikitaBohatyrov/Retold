@@ -57,6 +57,13 @@
         "identifier": "BooksFeatureTests",
         "name": "BooksFeatureTests"
       }
+    },
+    {
+      "target": {
+        "containerPath": "container:Modules",
+        "identifier": "OnboardingFeatureTests",
+        "name": "OnboardingFeatureTests"
+      }
     }
   ],
   "version": 1

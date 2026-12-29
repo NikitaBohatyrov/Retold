@@ -20,14 +20,8 @@ final class AppCoordinator {
             player: container.player, speech: container.speech
         ),
         outputs: .init(
-            onMakeBook: { [weak self] recordings in
-                self?.tab = .books
-                self?.books.makeBook(from: recordings)
-            },
-            onAddToBook: { [weak self] recordings, book in
-                self?.tab = .books
-                self?.books.add(recordings, to: book)
-            }
+            onMakeBook: { [weak self] in self?.makeBook(from: $0) },
+            onAddToBook: { [weak self] in self?.add($0, to: $1) }
         )
     )
 
@@ -48,6 +42,8 @@ final class AppCoordinator {
         let assistant = container.aiConnect
         onboarding = OnboardingCoordinator(
             speech: container.speech, isAIConnected: { assistant.connection.canAnswer },
+            // "Connect your AI" loads the same page again if this fails, and says what went wrong.
+            findAI: { try? await assistant.start() },
             connectAI: { AnyView(ConnectAIView(assistant: assistant, onDone: $0)) },
             onDone: { [weak self] in
                 defaults.set(true, forKey: Self.onboardingKey)
@@ -64,6 +60,16 @@ final class AppCoordinator {
         if arguments.contains("-mock") { return false }
         #endif
         return !defaults.bool(forKey: onboardingKey)
+    }
+
+    func makeBook(from recordings: [Recording.ID]) {
+        tab = .books
+        books.makeBook(from: recordings)
+    }
+
+    func add(_ recordings: [Recording.ID], to book: Book.ID) {
+        tab = .books
+        books.add(recordings, to: book)
     }
 
     func record() {

@@ -8,11 +8,10 @@ struct ToneDemo: View {
 
     var body: some View {
         VStack(spacing: Spacing.m) {
-            SamplePage(title: SampleTelling.chapter, text: shown.text, isMarked: shown != kept)
-                .overlay(alignment: .bottomTrailing) {
-                    if shown != kept { decision.padding(Spacing.s) }
-                }
-            HStack(spacing: Spacing.xs) {
+            SamplePage(title: SampleTelling.chapter, text: shown.text, isMarked: shown != kept) {
+                if shown != kept { decision }
+            }
+            RowOrColumn(alignment: .center) {
                 ForEach(SampleTelling.allCases) { tone in
                     Toggle(tone.name, isOn: .init(get: { shown == tone }, set: { if $0 { shown = tone } }))
                         .toggleStyle(.button).buttonStyle(.bordered).buttonBorderShape(.capsule)
@@ -25,7 +24,7 @@ struct ToneDemo: View {
     }
 
     private var decision: some View {
-        HStack(spacing: Spacing.xs) {
+        RowOrColumn(alignment: .trailing) {
             Button("Put back") { shown = kept }.buttonStyle(.glass)
             Button("Keep") { kept = shown }.mainButton()
         }

@@ -17,7 +17,7 @@ struct SpeechStatus: View {
                 ProgressView(value: share) { Text("Downloading the speech model") }
             case .ready: Label("Ready to listen", systemImage: "checkmark")
             case .failed:
-                HStack {
+                RowOrColumn {
                     Text("The speech model couldn't be downloaded.")
                     Button("Try again") { Task { await speech.prepare() } }.buttonStyle(.bordered)
                 }
