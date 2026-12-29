@@ -1,5 +1,10 @@
+import RecordingsFeature
 import SwiftUI
 
 struct RootView: View {
-    var body: some View { Text(verbatim: "Retold") }
+    let coordinator: AppCoordinator
+
+    var body: some View {
+        RecordingsFlowView(coordinator: coordinator.recordings)
+    }
 }

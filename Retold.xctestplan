@@ -1,0 +1,42 @@
+{
+  "configurations": [
+    {
+      "id": "8E0E6F2C-6B0E-4E0B-9A0D-2B7C5B1F0A01",
+      "name": "All",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {},
+  "testTargets": [
+    {
+      "target": {
+        "containerPath": "container:Retold.xcodeproj",
+        "identifier": "000000000000000000A10005",
+        "name": "RetoldTests"
+      },
+      "parallelizable": false
+    },
+    {
+      "target": {
+        "containerPath": "container:Modules",
+        "identifier": "DomainTests",
+        "name": "DomainTests"
+      }
+    },
+    {
+      "target": {
+        "containerPath": "container:Modules",
+        "identifier": "DataLayerTests",
+        "name": "DataLayerTests"
+      }
+    },
+    {
+      "target": {
+        "containerPath": "container:Modules",
+        "identifier": "RecordingsFeatureTests",
+        "name": "RecordingsFeatureTests"
+      }
+    }
+  ],
+  "version": 1
+}

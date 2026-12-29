@@ -2,5 +2,9 @@ import SwiftUI
 
 @main
 struct RetoldApp: App {
-    var body: some Scene { WindowGroup { RootView() } }
+    @State private var coordinator = AppCoordinator(container: .live())
+
+    var body: some Scene {
+        WindowGroup { RootView(coordinator: coordinator) }
+    }
 }

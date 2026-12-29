@@ -4,13 +4,32 @@
 	classes = {};
 	objectVersion = 77;
 	objects = {
+		000000000000000000A20102 /* Modules */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Modules; sourceTree = "<group>"; };
+		000000000000000000A20100 /* Modules */ = {isa = XCLocalSwiftPackageReference; relativePath = Modules; };
+		000000000000000000A20000 /* Domain */ = {isa = XCSwiftPackageProductDependency; package = 000000000000000000A20100; productName = Domain; };
+		000000000000000000A20040 /* Domain in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000A20000; };
+		000000000000000000A20001 /* Navigation */ = {isa = XCSwiftPackageProductDependency; package = 000000000000000000A20100; productName = Navigation; };
+		000000000000000000A20041 /* Navigation in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000A20001; };
+		000000000000000000A20002 /* DataLayer */ = {isa = XCSwiftPackageProductDependency; package = 000000000000000000A20100; productName = DataLayer; };
+		000000000000000000A20042 /* DataLayer in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000A20002; };
+		000000000000000000A20003 /* AIConnect */ = {isa = XCSwiftPackageProductDependency; package = 000000000000000000A20100; productName = AIConnect; };
+		000000000000000000A20043 /* AIConnect in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000A20003; };
+		000000000000000000A20004 /* Library */ = {isa = XCSwiftPackageProductDependency; package = 000000000000000000A20100; productName = Library; };
+		000000000000000000A20044 /* Library in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000A20004; };
+		000000000000000000A20005 /* DesignSystem */ = {isa = XCSwiftPackageProductDependency; package = 000000000000000000A20100; productName = DesignSystem; };
+		000000000000000000A20045 /* DesignSystem in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000A20005; };
+		000000000000000000A20006 /* PreviewSupport */ = {isa = XCSwiftPackageProductDependency; package = 000000000000000000A20100; productName = PreviewSupport; };
+		000000000000000000A20046 /* PreviewSupport in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000A20006; };
+		000000000000000000A20007 /* RecordingsFeature */ = {isa = XCSwiftPackageProductDependency; package = 000000000000000000A20100; productName = RecordingsFeature; };
+		000000000000000000A20047 /* RecordingsFeature in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000A20007; };
+		000000000000000000A20101 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (000000000000000000A20040, 000000000000000000A20041, 000000000000000000A20042, 000000000000000000A20043, 000000000000000000A20044, 000000000000000000A20045, 000000000000000000A20046, 000000000000000000A20047); runOnlyForDeploymentPostprocessing = 0; };
 		000000000000000000A1000F = {isa = PBXContainerItemProxy; containerPortal = 000000000000000000A10001; proxyType = 1; remoteGlobalIDString = 000000000000000000A10004; remoteInfo = Retold; };
 		000000000000000000A1000E = {isa = PBXTargetDependency; target = 000000000000000000A10004; targetProxy = 000000000000000000A1000F; };
 		000000000000000000A10006 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Retold.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000A10007 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RetoldTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000A1000A = {isa = PBXFileSystemSynchronizedRootGroup; path = Retold; sourceTree = "<group>"; };
 		000000000000000000A1000B = {isa = PBXFileSystemSynchronizedRootGroup; path = RetoldTests; sourceTree = "<group>"; };
-		000000000000000000A10002 = {isa = PBXGroup; children = (000000000000000000A1000A, 000000000000000000A1000B, 000000000000000000A10003); sourceTree = "<group>"; };
+		000000000000000000A10002 = {isa = PBXGroup; children = (000000000000000000A20102, 000000000000000000A1000A, 000000000000000000A1000B, 000000000000000000A10003); sourceTree = "<group>"; };
 		000000000000000000A10003 = {isa = PBXGroup; children = (000000000000000000A10006, 000000000000000000A10007); name = Products; sourceTree = "<group>"; };
 		000000000000000000A10008 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		000000000000000000A1000C = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
@@ -19,11 +38,12 @@
 		000000000000000000A10004 /* Retold */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 000000000000000000A10013;
-			buildPhases = (000000000000000000A10008, 000000000000000000A1000C);
+			buildPhases = (000000000000000000A10008, 000000000000000000A20101, 000000000000000000A1000C);
 			buildRules = ();
 			dependencies = ();
 			fileSystemSynchronizedGroups = (000000000000000000A1000A);
 			name = Retold;
+			packageProductDependencies = (000000000000000000A20000, 000000000000000000A20001, 000000000000000000A20002, 000000000000000000A20003, 000000000000000000A20004, 000000000000000000A20005, 000000000000000000A20006, 000000000000000000A20007);
 			productName = Retold;
 			productReference = 000000000000000000A10006;
 			productType = "com.apple.product-type.application";
@@ -49,6 +69,7 @@
 			knownRegions = (en, Base);
 			mainGroup = 000000000000000000A10002;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (000000000000000000A20100);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 000000000000000000A10003;
 			projectDirPath = "";

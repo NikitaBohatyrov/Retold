@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/bridge.ts src/callback.ts --bundle --format=iife --target=safari18 --minify --outdir=../Retold/Resources/AIPage && cp src/index.html src/callback.html ../Retold/Resources/AIPage/",
+    "build": "esbuild src/bridge.ts src/callback.ts --bundle --format=iife --target=safari18 --minify --outdir=../Modules/Shared/AIConnect/AIConnect/Resources/AIPage && cp src/index.html src/callback.html ../Modules/Shared/AIConnect/AIConnect/Resources/AIPage/",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

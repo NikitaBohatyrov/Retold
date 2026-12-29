@@ -1,0 +1,136 @@
+import Foundation
+
+/// Writes a book as Markdown and reads it back. This is the file on disk and the text the AI reads.
+///
+/// What only the app and the AI need sits in HTML comments, which no Markdown reader shows:
+///
+///     <!-- act:a-k2m9xp -->
+///     ## The workshop
+///
+///     <!-- p:p-7f3a2c rec:r-04kd8s t:04:12-05:30 when:2003-summer -->
+///     Grandfather's workshop always smelled of pine.
+public enum ManuscriptCodec {
+    public static func markdown(_ book: Book) -> String {
+        var blocks = [
+            comment([
+                ("book", book.id), ("tone", book.tone.rawValue), ("cover", book.cover.rawValue),
+                ("created", String(Int(book.createdAt.timeIntervalSince1970))),
+                ("recs", book.recordingIDs.isEmpty ? nil : book.recordingIDs.joined(separator: ",")),
+            ]) + "\n# \(oneLine(book.title))",
+        ]
+        if !book.author.isEmpty {
+            blocks.append("<!-- author -->\n\(oneLine(book.author))")
+        }
+        for act in book.acts {
+            blocks.append(comment([("act", act.id)]) + "\n## \(oneLine(act.title))")
+            blocks.append(contentsOf: act.passages.map(markdown))
+        }
+        return blocks.joined(separator: "\n\n") + "\n"
+    }
+
+    public static func markdown(_ passage: Passage) -> String {
+        let time = passage.source.map { "\(Timecode.text($0.start))-\(Timecode.text($0.end))" }
+        return comment([
+            ("p", passage.id), ("rec", passage.source?.recordingID), ("t", time), ("when", passage.when.map(token)),
+        ]) + "\n" + escaped(passage.text)
+    }
+
+    public static func book(from markdown: String) throws(ManuscriptError) -> Book {
+        var book: Book?
+        var section = Section.none
+        var body: [String] = []
+
+        func close() {
+            let text = unescaped(body.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines))
+            body = []
+            guard var open = book else { return }
+            switch section {
+            case .none: return
+            case .book: open.title = heading(text)
+            case .author: open.author = text
+            case .act(let id): open.acts.append(Act(id: id, title: heading(text)))
+            case .passage(var passage):
+                passage.text = text
+                if open.acts.isEmpty { open.acts.append(Act(title: "")) }
+                open.acts[open.acts.count - 1].passages.append(passage)
+            }
+            book = open
+        }
+
+        for line in markdown.split(separator: "\n", omittingEmptySubsequences: false).map(String.init) {
+            guard let fields = fields(of: line) else {
+                body.append(line)
+                continue
+            }
+            close()
+            if let id = fields["book"] {
+                book = Book(
+                    id: id, title: "", tone: fields["tone"].flatMap(Tone.init) ?? .warm,
+                    cover: fields["cover"].flatMap(CoverStyle.init) ?? .oxblood,
+                    createdAt: fields["created"].flatMap(Double.init).map(Date.init(timeIntervalSince1970:)) ?? .now,
+                    recordingIDs: fields["recs"]?.split(separator: ",").map(String.init) ?? []
+                )
+                section = .book
+            } else if fields["author"] != nil {
+                section = .author
+            } else if let id = fields["act"] {
+                section = .act(id)
+            } else if let id = fields["p"] {
+                section = .passage(Passage(id: id, source: source(fields), when: fields["when"], text: ""))
+            }
+        }
+        close()
+        guard let book else { throw .notAManuscript }
+        return book
+    }
+
+    private enum Section {
+        case none, book, author, act(String), passage(Passage)
+    }
+
+    private static func comment(_ fields: [(String, String?)]) -> String {
+        "<!-- " + fields.compactMap { key, value in value.map { "\(key):\($0)" } }.joined(separator: " ") + " -->"
+    }
+
+    /// The fields of a metadata line, or nil for a line of text. A field without a value reads as an empty one.
+    private static func fields(of line: String) -> [String: String]? {
+        guard line.hasPrefix("<!-- "), line.hasSuffix(" -->") else { return nil }
+        let pairs = line.dropFirst(5).dropLast(4).split(separator: " ").map { field in
+            let parts = field.split(separator: ":", maxSplits: 1)
+            return (String(parts[0]), parts.count > 1 ? String(parts[1]) : "")
+        }
+        return Dictionary(pairs) { first, _ in first }
+    }
+
+    private static func source(_ fields: [String: String]) -> Passage.Source? {
+        let times = fields["t"]?.split(separator: "-").compactMap { Timecode.seconds(String($0)) } ?? []
+        guard let recording = fields["rec"], times.count == 2 else { return nil }
+        return Passage.Source(recordingID: recording, start: times[0], end: times[1])
+    }
+
+    private static func heading(_ text: String) -> String {
+        String(text.drop { $0 == "#" }).trimmingCharacters(in: .whitespaces)
+    }
+
+    private static func oneLine(_ text: String) -> String {
+        escaped(text.split(whereSeparator: \.isNewline).joined(separator: " "))
+    }
+
+    /// A value inside a comment holds no space and cannot end the comment.
+    private static func token(_ text: String) -> String {
+        text.split { $0.isWhitespace || $0 == ">" || $0 == "<" }.joined(separator: "-")
+    }
+
+    /// Told words can hold anything. A comment typed into a passage must not read as the book's own metadata.
+    private static func escaped(_ text: String) -> String {
+        text.replacing("<!--", with: "<\\!--")
+    }
+
+    private static func unescaped(_ text: String) -> String {
+        text.replacing("<\\!--", with: "<!--")
+    }
+}
+
+public enum ManuscriptError: Error, Equatable {
+    case notAManuscript
+}

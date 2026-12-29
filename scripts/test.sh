@@ -8,5 +8,6 @@ filter=(); [ -n "${2:-}" ] && filter=("-only-testing:$2")
 xcodebuild test -project Retold.xcodeproj -scheme Retold -destination "id=$1" -derivedDataPath build/dd \
   -parallel-testing-enabled NO ${filter[@]+"${filter[@]}"} > build/test.log 2>&1
 status=$?
-grep -E "\.swift:[0-9]+:[0-9]+: (error|warning)|✘|Test run with|\*\* TEST" build/test.log | sort -u | tail -60
+grep -E "\.swift:[0-9]+:[0-9]+: (error|warning)|error: |✘|✔ Test run with|\*\* TEST" build/test.log | grep -v ProcessSuspension \
+  | sort -u | tail -60
 exit $status

@@ -1,0 +1,16 @@
+import Foundation
+
+/// One change the AI proposes, shown to the reader before the book takes it.
+public enum BookChange: Identifiable, Hashable, Sendable {
+    case newAct(id: Act.ID, title: String)
+    case added(Passage, actTitle: String)
+    case edited(before: Passage, after: Passage, actTitle: String)
+
+    public var id: String {
+        switch self {
+        case .newAct(let id, _): id
+        case .added(let passage, _): passage.id
+        case .edited(_, let after, _): after.id
+        }
+    }
+}
