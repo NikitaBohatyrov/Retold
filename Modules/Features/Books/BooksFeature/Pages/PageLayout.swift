@@ -12,6 +12,8 @@ final class PageLayout {
     private(set) var version = 0
     /// The page in view, or the left one of a spread.
     private(set) var current = 0
+    /// The cover or the title page, while the reader has turned to it. A bookmark only finds text.
+    @ObservationIgnored private var front: BookPage.Content?
 
     /// Lays the book out again and opens it at `place`, or at its first chapter. The place is read once the pages are
     /// ready, because the reader may turn a page of the old ones meanwhile.
@@ -21,7 +23,8 @@ final class PageLayout {
         pages = laidOut
         self.style = style
         self.isSpread = isSpread
-        current = page(of: place()) ?? opening
+        let frontPage = pages.firstIndex { $0.content == front }.map(left)
+        current = frontPage ?? page(of: place()) ?? opening
         version += 1
     }
 
@@ -30,29 +33,33 @@ final class PageLayout {
         visible.lazy.compactMap(\.start).first.map { BookPlace(passage: $0.passageID, character: $0.character) }
     }
 
-    /// The numbers printed on the pages in view.
-    var numbers: [Int] { visible.compactMap(\.number) }
+    var visible: ArraySlice<BookPage> {
+        pages.indices.contains(current) ? pages[current...].prefix(step) : []
+    }
 
     var step: Int { isSpread ? 2 : 1 }
 
     func open(_ place: BookPlace?) {
+        // The passage may only come with the next layout, which must not go back to the title page then.
+        front = nil
         if let page = page(of: place) { current = page }
     }
 
     func turn(by steps: Int) {
         let page = current + steps * step
-        if pages.indices.contains(page) { current = page }
+        if pages.indices.contains(page) { show(page) }
     }
 
     /// The reader turned a page. False when it was a page of an earlier layout, whose numbers mean nothing here.
     func turned(to page: Int, in version: Int) -> Bool {
         guard version == self.version, pages.indices.contains(page) else { return false }
-        current = left(of: page)
+        show(left(of: page))
         return true
     }
 
-    private var visible: ArraySlice<BookPage> {
-        pages.indices.contains(current) ? pages[current...].prefix(step) : []
+    private func show(_ page: Int) {
+        current = page
+        front = visible.map(\.content).first { $0 == .cover || $0 == .title }
     }
 
     /// The first page of text, or the title page of an empty book.

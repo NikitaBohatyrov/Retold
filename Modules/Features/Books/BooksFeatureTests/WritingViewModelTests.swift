@@ -55,6 +55,18 @@ struct WritingViewModelTests {
         #expect(books["b-harbour"] == draft)
     }
 
+    @Test func tappingKeepTwiceClosesTheDraftOnce() async throws {
+        var closings = 0
+        let viewModel = try await makeViewModel(SampleStories.assistant(pace: .zero)) { closings += 1 }
+        await viewModel.run()
+
+        async let first: Void = viewModel.keep()
+        async let second: Void = viewModel.keep()
+        _ = await (first, second)
+
+        #expect(closings == 1)
+    }
+
     @Test func anAnswerWithoutChangesSaysSo() async throws {
         let viewModel = try await makeViewModel(PlayedWritingAssistant { _, _ in "Done" })
 
@@ -64,7 +76,7 @@ struct WritingViewModelTests {
     }
 
     private func makeViewModel(
-        _ assistant: PlayedWritingAssistant, books: BookStore? = nil
+        _ assistant: PlayedWritingAssistant, books: BookStore? = nil, onDone: @escaping () -> Void = {}
     ) async throws -> WritingViewModel {
         let books = books ?? self.books
         let recordings = RecordingStore(repository: repository, process: ProcessRecordingUseCase(
@@ -74,7 +86,7 @@ struct WritingViewModelTests {
         try await books.load()
         return WritingViewModel(
             job: .add(["r-boat"], to: "b-harbour"), books: books, recordings: recordings,
-            write: WriteBookUseCase(assistant: assistant), onDone: { _ in }
+            write: WriteBookUseCase(assistant: assistant), onDone: { _ in onDone() }
         )
     }
 }

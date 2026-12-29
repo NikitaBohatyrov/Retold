@@ -67,6 +67,18 @@ struct PaginatorTests {
         #expect(pages.dropFirst(3).compactMap { Self.blocks($0).first }.allSatisfy { $0.lines.count > 1 })
     }
 
+    @Test func threeLinesUnderAChapterTitleStayTogether() throws {
+        var book = Book.fixture
+        book.acts[0].passages[0].text = Array(repeating: "harbour", count: 14).joined(separator: " ")
+        // Finds a page with room for two lines under the title, where three would leave one alone.
+        for height in stride(from: 300.0, through: 700, by: 10) {
+            let style = PageStyle.screen(size: CGSize(width: 390, height: height), safeArea: .zero, bodySize: 30)
+            let passage = book.acts[0].passages[0].id
+            let blocks = Paginator(style: style).layOut(book).flatMap(Self.blocks).filter { $0.passageID == passage }
+            #expect(blocks.map(\.lines.count) != [2, 1])
+        }
+    }
+
     @Test(arguments: [18.0, 28, 42, 53]) func nothingRunsOffThePage(bodySize: Double) {
         var book = Book.fixture
         book.acts[0].title = "The winter my brother and I repaired a boat nobody else wanted"

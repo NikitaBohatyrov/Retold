@@ -42,13 +42,14 @@ struct PagedBook: View {
                         slides: reduceMotion, onTurn: { [version = layout.version] in turned(to: $0, in: version) }
                     ) { page($0, style: style, space: space) }
                         .id([layout.version, reduceMotion ? 1 : 0])
-                        .overlay(alignment: .bottom) { PageTurner(numbers: layout.numbers, onTurn: turn) }
+                        .overlay(alignment: .bottom) { PageTurner(pages: layout.visible, onTurn: turn) }
                 }
             }
             .ignoresSafeArea()
             .task(id: Request(book: book, space: space)) {
                 await layout.update(book, style: space.style, isSpread: space.isSpread) { bookmark.place }
-                open()
+                // A cancelled layout has no pages to open on. The one that replaced it opens the book.
+                if !Task.isCancelled { open() }
             }
         }
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: turns)

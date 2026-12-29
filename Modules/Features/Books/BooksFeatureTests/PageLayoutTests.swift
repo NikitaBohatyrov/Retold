@@ -42,6 +42,21 @@ struct PageLayoutTests {
         #expect(layout.pages[layout.current].content == .title)
     }
 
+    @Test func theTitlePageStaysInViewWhenThePhoneIsTurned() async {
+        let bookmark = Bookmark(BookPlace(passage: "p-loaf"))
+        await lay(SampleStories.book, at: bookmark.place)
+        #expect(layout.turned(to: 1, in: layout.version))
+
+        await lay(SampleStories.book, isSpread: true, at: bookmark.place)
+        #expect(layout.visible.contains { $0.content == .title })
+        await lay(SampleStories.book, at: bookmark.place)
+        #expect(layout.visible.map(\.content) == [.title])
+
+        layout.open(BookPlace(passage: "p-new"))
+        await lay(SampleStories.book, at: bookmark.place)
+        #expect(shows("p-loaf"))
+    }
+
     @Test func aTurnOfAnEarlierLayoutIsIgnored() async {
         await lay(SampleStories.book, at: nil)
         let old = layout.version

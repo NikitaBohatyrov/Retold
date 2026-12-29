@@ -22,6 +22,8 @@ final class WritingViewModel {
     var isConnecting = false
     var isShowingSaveError = false
     private(set) var saveError = ""
+    /// Stays true once the draft is saved, because the screen is closing then.
+    private(set) var isSaving = false
     /// Changes when the job should run again, which restarts the view's task.
     private(set) var attempt = 0
 
@@ -74,12 +76,14 @@ final class WritingViewModel {
     }
 
     func keep() async {
-        guard let draft else { return }
+        guard let draft, !isSaving else { return }
+        isSaving = true
         do {
             try await books.save(draft)
             onDone(changes.lazy.compactMap(\.passageID).first)
         } catch {
             // The draft stays. Writing it again would cost the reader's AI account a second time.
+            isSaving = false
             saveError = error.explanation
             isShowingSaveError = true
         }

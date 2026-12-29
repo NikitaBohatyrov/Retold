@@ -16,7 +16,6 @@ public struct PrintExporter {
         guard let context = CGContext(url as CFURL, mediaBox: &box, info) else { throw CocoaError(.fileWriteUnknown) }
         for page in pages {
             let view = BookPageView(page: page, book: book, photo: photo, style: style)
-                .environment(\.colorScheme, .light)
             let renderer = ImageRenderer(content: view)
             renderer.proposedSize = ProposedViewSize(style.size)
             context.beginPDFPage(nil)

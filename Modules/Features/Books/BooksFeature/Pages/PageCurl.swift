@@ -35,9 +35,7 @@ struct PageCurl<Page: View>: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: UIPageViewController, context: Context) {
         context.coordinator.parent = self
         context.coordinator.refresh()
-        if context.coordinator.shown != current {
-            context.coordinator.show(current, in: controller, animated: true)
-        }
+        context.coordinator.turn(to: current, in: controller)
     }
 
     static func dismantleUIViewController(_ controller: UIPageViewController, coordinator: Coordinator) {
@@ -74,6 +72,10 @@ struct PageCurl<Page: View>: UIViewControllerRepresentable {
         var parent: PageCurl
         /// The page the controller has in view, or the left one of a spread.
         private(set) var shown = 0
+        /// A page is turning, by hand or not. UIKit may abort the app when another turn starts before it is done.
+        private(set) var isTurning = false
+        /// Where to go once the page has turned. Quick turns skip the pages in between.
+        private var next: Int?
         /// Every page alive, in view or kept ready beside it.
         private let hosts = NSHashTable<PageHost>.weakObjects()
 
@@ -86,6 +88,15 @@ struct PageCurl<Page: View>: UIViewControllerRepresentable {
             for host in hosts.allObjects { host.rootView = sheet(at: host.index) }
         }
 
+        func turn(to index: Int, in controller: UIPageViewController) {
+            if isTurning {
+                next = index == shown ? nil : index
+            } else if index != shown {
+                // A slide keeps the old neighbours after an animated jump, and swiping would show them.
+                show(index, in: controller, animated: !parent.slides)
+            }
+        }
+
         func show(_ index: Int, in controller: UIPageViewController, animated: Bool) {
             let indices = (0..<parent.hostsInView).map { index + $0 }
             // The controller aborts the app when it gets fewer pages than its spine needs, now or on a later swipe.
@@ -93,7 +104,25 @@ struct PageCurl<Page: View>: UIViewControllerRepresentable {
             else { return }
             let direction: UIPageViewController.NavigationDirection = index < shown ? .reverse : .forward
             shown = index
-            controller.setViewControllers(indices.map(host), direction: direction, animated: animated)
+            isTurning = animated
+            controller.setViewControllers(
+                indices.map(host), direction: direction, animated: animated
+            ) { [weak self, weak controller] _ in
+                if animated, let controller { self?.finishTurning(in: controller) }
+            }
+        }
+
+        private func finishTurning(in controller: UIPageViewController) {
+            isTurning = false
+            guard let next else { return }
+            self.next = nil
+            turn(to: next, in: controller)
+        }
+
+        func pageViewController(
+            _ controller: UIPageViewController, willTransitionTo pages: [UIViewController]
+        ) {
+            isTurning = true
         }
 
         func pageViewController(
@@ -112,9 +141,12 @@ struct PageCurl<Page: View>: UIViewControllerRepresentable {
             _ controller: UIPageViewController, didFinishAnimating finished: Bool,
             previousViewControllers: [UIViewController], transitionCompleted completed: Bool
         ) {
-            guard completed, let page = controller.viewControllers?.first as? PageHost else { return }
-            shown = page.index
-            parent.onTurn(page.index)
+            if completed, let page = controller.viewControllers?.first as? PageHost {
+                shown = page.index
+                // Asked to go elsewhere meanwhile, the pages go there and this turn does not count.
+                if next == nil { parent.onTurn(page.index) }
+            }
+            finishTurning(in: controller)
         }
 
         private func neighbour(of page: UIViewController, by step: Int) -> UIViewController? {

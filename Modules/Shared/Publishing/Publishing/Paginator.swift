@@ -45,7 +45,6 @@ public nonisolated struct Paginator: Sendable {
             linesLeft = max(1, Int(style.textHeight / style.lineHeight))
         }
 
-        if linesLeft < 2 { turnPage() }
         for (index, passage) in act.passages.enumerated() {
             if Task.isCancelled { break }
             let text = PassageText(passage.text, opensChapter: index == 0)
@@ -54,7 +53,7 @@ public nonisolated struct Paginator: Sendable {
             while start < typeset.lineCount {
                 // Three lines cannot be split without leaving one of them alone.
                 let isTight = linesLeft < 2 || (linesLeft == 2 && typeset.lineCount - start == 3)
-                if isTight, !blocks.isEmpty { turnPage() }
+                if isTight, !blocks.isEmpty || chapter != nil { turnPage() }
                 var end = min(typeset.lineCount, start + linesLeft)
                 // A last line never stands alone at the top of a page.
                 if typeset.lineCount - end == 1, end - start > 2 { end -= 1 }

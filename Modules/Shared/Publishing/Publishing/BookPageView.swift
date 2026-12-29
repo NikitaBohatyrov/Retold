@@ -43,18 +43,22 @@ public struct BookPageView: View {
     public var body: some View {
         content
             .frame(width: style.size.width, height: style.size.height)
-            .background(isOnTable ? Color(.systemBackground) : paper)
+            .background(paper)
             .foregroundStyle(ink)
+            // Paper is always light, in the preview as in the printer.
+            .transformEnvironment(\.colorScheme) { if style.isPrint { $0 = .light } }
     }
 
     private var ink: Color { style.isPrint ? .black : .ink }
 
-    /// On screen the closed book lies on the table. In print the cover is the whole page.
-    private var isOnTable: Bool {
-        page.content == .outside || (page.content == .cover && !style.isPrint)
+    /// On screen the closed book lies on the table. In print the cover is the whole page, with nothing beside it.
+    private var paper: Color {
+        switch page.content {
+        case .outside where style.isPrint: .clear
+        case .outside, .cover where !style.isPrint: Color(.systemBackground)
+        default: style.isPrint ? .white : .page
+        }
     }
-
-    private var paper: Color { style.isPrint ? .white : .page }
 
     @ViewBuilder private var content: some View {
         switch page.content {
@@ -81,7 +85,7 @@ public struct BookPageView: View {
             if !book.author.isEmpty { Text(book.author).font(Font(style.font)) }
         }
         .multilineTextAlignment(.center)
-        .padding(.horizontal, style.margins.left)
+        .padding(.leading, style.margins.left).padding(.trailing, style.margins.right)
     }
 
     private func text(_ chapter: String?, _ blocks: [BookPage.Block]) -> some View {

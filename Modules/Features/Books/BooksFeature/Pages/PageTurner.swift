@@ -1,8 +1,10 @@
+import Publishing
 import SwiftUI
 
 /// Turns pages without a swipe: with VoiceOver, Voice Control, Switch Control or the arrow keys.
 struct PageTurner: View {
-    let numbers: [Int]
+    /// The pages in view.
+    let pages: ArraySlice<BookPage>
     let onTurn: (_ steps: Int) -> Void
 
     var body: some View {
@@ -28,11 +30,13 @@ struct PageTurner: View {
                 }
                 .opacity(0).accessibilityHidden(true).allowsHitTesting(false)
             }
-            .onChange(of: numbers) { AccessibilityNotification.PageScrolled(value).post() }
+            .onChange(of: pages.first?.id) { AccessibilityNotification.PageScrolled(value).post() }
     }
 
     private var value: String {
-        guard let first = numbers.first else { return String(localized: "Front of the book") }
+        if pages.contains(where: { $0.content == .cover }) { return String(localized: "Cover") }
+        let numbers = pages.compactMap(\.number)
+        guard let first = numbers.first else { return String(localized: "Title page") }
         guard let last = numbers.last, last != first else { return first.formatted() }
         return String(localized: "\(first) and \(last)")
     }

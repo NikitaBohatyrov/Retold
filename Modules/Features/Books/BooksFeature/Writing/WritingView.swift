@@ -78,6 +78,7 @@ struct WritingView: View {
                     Button("Keep") { Task { await viewModel.keep() } }.mainButton()
                 }
                 .controlSize(.large)
+                .disabled(viewModel.isSaving)
             }
         }
     }
