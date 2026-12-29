@@ -54,6 +54,18 @@ struct RecordingRepositoryTests {
             == ["audio.aac", "recording.json"])
     }
 
+    /// A file that can't be written to stands for a disk without room.
+    @Test func partsThatCannotBeJoinedStillCount() async throws {
+        let sound = try await repository.create(Recording(id: "r-full", duration: 0))
+        for seconds in [2, 5] { try writeSound(seconds: seconds, to: SoundParts.next(after: sound)) }
+        try FileManager.default.setAttributes([.posixPermissions: 0o444], ofItemAtPath: sound.path)
+
+        let length = try #require(await repository.soundLength(of: "r-full"))
+
+        #expect((7...7.5).contains(length))
+        #expect(try SoundParts.parts(of: sound).count == 1)
+    }
+
     @Test func joiningThatWasCutShortAddsNothingTwice() throws {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let sound = root.appending(path: "audio.aac")
@@ -82,6 +94,14 @@ struct RecordingRepositoryTests {
         try Data([1]).write(to: earlier)
 
         #expect(try await repository.audioURL(for: "r-old").lastPathComponent == "audio.m4a")
+    }
+
+    /// The app closed after the recording was hidden and before all of it was removed.
+    @Test func aDeletionThatWasCutShortIsFinished() async throws {
+        let sound = try await repository.create(Recording(id: ".deleted-one", duration: 10))
+
+        #expect(try await repository.recordings().isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: sound.deletingLastPathComponent().path))
     }
 
     @Test func workThatEndsLateCannotBringADeletedRecordingBack() async throws {

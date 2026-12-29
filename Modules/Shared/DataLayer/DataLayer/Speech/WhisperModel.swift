@@ -4,7 +4,7 @@ import WhisperKit
 
 /// Keeps the Whisper model on this device. Everyone who needs it waits for the same download, and sees how far it is.
 public actor WhisperModel {
-    /// Puts the model in its folder and makes sure that it loads.
+    /// Puts the model in its folder and makes sure that it loads. Progress 1 means that only the loading is left.
     typealias Fetch = @Sendable (_ onProgress: @escaping @Sendable (Double) -> Void) async throws -> Void
 
     /// Whisper "small", compressed: 217 MB instead of 486.
@@ -50,7 +50,6 @@ public actor WhisperModel {
         for try await share in progress { onProgress(share) }
         // A cancelled wait ends the loop just like a finished download.
         try Task.checkCancellation()
-        onProgress(1)
         return folder
     }
 

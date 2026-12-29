@@ -5,6 +5,7 @@ import PreviewSupport
 import Testing
 import UIKit
 
+@Suite(.timeLimit(.minutes(1)))
 struct RecordingStoreTests {
     private let gate = PlayedGate()
 
@@ -133,7 +134,7 @@ struct RecordingStoreTests {
 
         try await store.load()
         #expect(store.queue.isEmpty)
-        #expect(store["r-heavy"]?.failure == .transcriptionFailed)
+        #expect(store["r-heavy"]?.failure == .interrupted)
 
         store.retry("r-heavy")
         await store.finishWork()
@@ -178,6 +179,21 @@ struct RecordingStoreTests {
         await gate.open()
         await store.finishWork()
         #expect(store.modelDownload == nil)
+    }
+
+    @Test func theDownloadIsOverWhenTheStoryIsListenedTo() async throws {
+        let store = makeStore(
+            InMemoryRecordingRepository([recorded("r-one")]),
+            PlayedTranscriber(gate: gate, download: { $0(1) })
+        )
+        try await store.load()
+        await gate.reached()
+        await Task { @MainActor in }.value
+
+        #expect(store.queue == ["r-one"])
+        #expect(store.modelDownload == nil)
+        await gate.open()
+        await store.finishWork()
     }
 
     // MARK: Deleting

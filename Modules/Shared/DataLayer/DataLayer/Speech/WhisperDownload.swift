@@ -23,19 +23,20 @@ struct WhisperDownload: Sendable {
             _ = try await WhisperKit.download(variant: variant, downloadBase: root) {
                 onProgress($0.fractionCompleted)
             }
+            onProgress(1)
         } catch let error as CancellationError {
             throw error
         } catch {
             throw DomainError(error, otherwise: .speechModelMissing)
         }
         do {
-            // The first load is slow, because the model is fitted to this chip. It also fetches the vocabulary.
+            // The first load can take a minute, because the model is fitted to this chip. Done here, the first story
+            // doesn't wait for it. It also fetches the vocabulary.
             _ = try await Self.load(from: Self.folder(of: variant, in: root), root: root)
         } catch let error as CancellationError {
             throw error
         } catch {
-            let reason = Self.isAboutTheModel(error) ? DomainError.transcriptionFailed : .speechModelMissing
-            throw DomainError(error, otherwise: reason)
+            throw Self.explained(error)
         }
     }
 
@@ -60,8 +61,10 @@ struct WhisperDownload: Sendable {
         if free > 0, free < Self.neededBytes { throw DomainError.diskFull }
     }
 
-    /// Loading also goes online for the vocabulary, so not every failure here is the model's.
-    private static func isAboutTheModel(_ error: any Error) -> Bool {
-        error is WhisperError || (error as NSError).domain == MLModelErrorDomain
+    /// Loading also goes online for the vocabulary, so not every failure to load is the model's. None of them is the
+    /// fault of the recording that waits for it.
+    static func explained(_ error: any Error) -> DomainError {
+        let isAboutTheModel = error is WhisperError || (error as NSError).domain == MLModelErrorDomain
+        return DomainError(error, otherwise: isAboutTheModel ? .speechModelNotReady : .speechModelMissing)
     }
 }

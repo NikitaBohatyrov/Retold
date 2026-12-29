@@ -56,14 +56,20 @@ final class RecordingsViewModel {
         }
     }
 
-    /// The speech model's download, while there is one to follow or to try again.
-    var speechDownload: SpeechDownloadRow.State? {
-        switch speech.phase {
-        case .preparing(let share): .running(share)
-        case .failed: .failed
-        case .checking, .missing, .ready: nil
+    /// What there is to say about the speech model until it is there.
+    var speechModel: SpeechModelRow.State? {
+        // A recording may be having it downloaded, whatever the setup last heard.
+        let fetching = store.modelDownload.map(SpeechModelRow.State.init)
+        return switch speech.phase {
+        case .preparing(let share): .init(share: share)
+        case .missing(let megabytes): fetching ?? .missing(megabytes: megabytes)
+        case .failed: fetching ?? .failed
+        case .checking, .ready: nil
         }
     }
+
+    /// Whether a recording is having the model downloaded, which the setup only hears about by asking again.
+    var isFetchingModel: Bool { store.modelDownload != nil }
 
     /// Only a transcribed recording has words a book can use.
     var canUseSelection: Bool {
@@ -90,6 +96,11 @@ final class RecordingsViewModel {
     /// Goes on with a download the app was closed on, and then with the recordings that wait for it.
     func resumeSpeech() async {
         await speech.resume()
+        if speech.phase == .ready { store.goOn() }
+    }
+
+    func downloadSpeechModel() async {
+        await speech.prepare()
         if speech.phase == .ready { store.goOn() }
     }
 
@@ -121,8 +132,9 @@ final class RecordingsViewModel {
         guard let place = store.queue.firstIndex(of: id) else { return nil }
         if place > 0 { return String(localized: "Waiting for its turn") }
         guard let share = store.modelDownload else { return String(localized: "Listening to it…") }
+        if share >= 1 { return String(localized: "Getting the speech model ready…") }
         let percent = share.formatted(.percent.precision(.fractionLength(0)))
-        return String(localized: "Downloading the speech model, \(percent)")
+        return String(localized: "Waiting for the speech model, \(percent) downloaded")
     }
 
     /// Oldest first, the order the stories were told in.

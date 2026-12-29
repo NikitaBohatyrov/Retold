@@ -3,6 +3,7 @@ import Foundation
 import PreviewSupport
 import Testing
 
+@Suite(.timeLimit(.minutes(1)))
 struct ProcessRecordingUseCaseTests {
     private let told = Recording(id: "r-one", duration: 60)
     private let repository = InMemoryRecordingRepository([Recording(id: "r-one", duration: 60)])

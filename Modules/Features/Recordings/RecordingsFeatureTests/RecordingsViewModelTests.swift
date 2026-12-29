@@ -5,6 +5,7 @@ import PreviewSupport
 import Testing
 @testable import RecordingsFeature
 
+@Suite(.timeLimit(.minutes(1)))
 struct RecordingsViewModelTests {
     @Test func selectedRecordingsMakeABookInTheOrderTheyWereTold() async {
         var made: [Recording.ID] = []
@@ -71,28 +72,55 @@ struct RecordingsViewModelTests {
         #expect(viewModel.rows.map(\.work) == [nil, nil])
     }
 
-    @Test func aDownloadThatFailedCanBeTriedAgainAndTheRecordingsGoOn() async {
+    @Test(arguments: [DomainError.speechModelMissing, .speechModelNotReady])
+    func aModelThatFailedCanBeTriedAgainAndTheRecordingsGoOn(failure: DomainError) async {
         let store = makeStore(
             [Recording(id: "r-one", duration: 60)],
-            transcriber: PlayedTranscriber(failures: [DomainError.speechModelMissing])
+            transcriber: PlayedTranscriber(failures: [failure])
         )
-        let speech = SpeechSetup(
-            models: PlayedSpeechModels(step: .zero, failures: [DomainError.speechModelMissing]),
-            defaults: UserDefaults(suiteName: UUID().uuidString) ?? .standard
-        )
-        speech.language = "ru"
+        let speech = makeSpeech(failures: [failure])
         await speech.prepare()
         let viewModel = makeViewModel(store, speech: speech)
         await viewModel.load()
         await store.finishWork()
-        #expect(viewModel.speechDownload == .failed)
+        #expect(viewModel.speechModel == .failed)
         #expect(viewModel.rows.first?.failure != nil)
 
-        await viewModel.resumeSpeech()
+        await viewModel.downloadSpeechModel()
         await store.finishWork()
 
-        #expect(viewModel.speechDownload == nil)
+        #expect(viewModel.speechModel == nil)
         #expect(store["r-one"]?.stage == .ready)
+    }
+
+    @Test func aStoryToldBeforeTheModelIsThereWaitsForIt() async {
+        let gate = PlayedGate()
+        let store = makeStore([], transcriber: PlayedTranscriber(download: { report in
+            report(0.4)
+            await gate.pass()
+        }))
+        let speech = makeSpeech()
+        let viewModel = makeViewModel(store, speech: speech)
+        await viewModel.load()
+        await viewModel.resumeSpeech()
+        #expect(viewModel.speechModel == .missing(megabytes: 217))
+
+        let story = Recording(id: "r-first", duration: 60)
+        _ = try? await store.begin(story)
+        await store.finish(story)
+        await gate.reached()
+        await Task { @MainActor in }.value
+        #expect(viewModel.speechModel == .downloading(0.4))
+        #expect(viewModel.rows.first?.work?.contains("Waiting for the speech model") == true)
+
+        await gate.open()
+        await store.finishWork()
+        #expect(store["r-first"]?.stage == .ready)
+    }
+
+    @Test func aDownloadedModelIsStillBeingSetUp() {
+        #expect(SpeechModelRow.State(share: 0.99) == .downloading(0.99))
+        #expect(SpeechModelRow.State(share: 1) == .settingUp)
     }
 
     private func told(_ id: String, daysAgo: Double, _ words: String = "We lived by the sea") -> Recording {
@@ -101,6 +129,13 @@ struct RecordingsViewModelTests {
         recording.digest = RecordingDigest(title: id, summary: "")
         recording.stage = .ready
         return recording
+    }
+
+    private func makeSpeech(failures: [any Error] = []) -> SpeechSetup {
+        SpeechSetup(
+            models: PlayedSpeechModels(step: .zero, failures: failures),
+            defaults: UserDefaults(suiteName: UUID().uuidString) ?? .standard
+        )
     }
 
     private func makeStore(

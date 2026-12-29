@@ -5,6 +5,7 @@ import SwiftUI
 /// The recordings, newest first. Selecting several starts a book from them.
 struct RecordingsView: View {
     @State private var viewModel: RecordingsViewModel
+    @Environment(\.scenePhase) private var scenePhase
 
     init(viewModel: RecordingsViewModel) {
         _viewModel = State(initialValue: viewModel)
@@ -12,11 +13,16 @@ struct RecordingsView: View {
 
     var body: some View {
         List(selection: $viewModel.selection) {
-            if let download = viewModel.speechDownload {
-                SpeechDownloadRow(state: download) { Task { await viewModel.resumeSpeech() } }
+            if let model = viewModel.speechModel {
+                SpeechModelRow(state: model) { Task { await viewModel.downloadSpeechModel() } }
                     .selectionDisabled()
                     .listRowBackground(Color.clear)
             }
+            // A row, so it scrolls with the one above when the text is large.
+            emptyState
+                .selectionDisabled()
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
             ForEach(viewModel.rows) { row in
                 RecordingRow(row: row, onRetry: { viewModel.retry(row.id) })
                     .contentShape(.rect)
@@ -31,14 +37,15 @@ struct RecordingsView: View {
         }
         .listStyle(.plain)
         .searchable(text: $viewModel.query, prompt: "Search what you said")
-        .overlay { emptyState }
         .navigationTitle("Recordings")
         .toolbar { toolbar }
         .toolbarVisibility(viewModel.isSelecting ? .hidden : .automatic, for: .tabBar)
         .environment(\.editMode, .constant(viewModel.isSelecting ? .active : .inactive))
-        .task {
-            await viewModel.load()
-            await viewModel.resumeSpeech()
+        .task { await viewModel.load() }
+        .task(id: viewModel.isFetchingModel) { await viewModel.resumeSpeech() }
+        .onChange(of: scenePhase) {
+            // The reader may have gone online in the meantime, or made some room.
+            if scenePhase == .active { Task { await viewModel.resumeSpeech() } }
         }
         .confirmationDialog("Delete?", isPresented: $viewModel.isConfirmingDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { Task { await viewModel.delete() } }

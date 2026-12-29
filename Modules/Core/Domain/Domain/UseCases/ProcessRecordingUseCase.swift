@@ -15,15 +15,17 @@ public struct ProcessRecordingUseCase: Sendable {
 
     /// Returns the recording as far as it got, with its failure if it could not be finished. Cancelled work has none.
     ///
-    /// `onModelDownload` gets the share of the speech model that is there, when it has to be downloaded first.
+    /// `onModelDownload` gets the share of the speech model that is there, when it has to be downloaded first, and nil
+    /// once nothing has to be waited for.
     public func callAsFunction(
-        _ recording: Recording, onModelDownload: @escaping @Sendable (Double) -> Void = { _ in }
+        _ recording: Recording, onModelDownload: @escaping @Sendable (Double?) -> Void = { _ in }
     ) async -> Recording {
         var recording = recording
         do {
             recording.failure = nil
             if recording.stage == .recorded {
-                try await transcriber.prepare(recording.language, onProgress: onModelDownload)
+                try await transcriber.prepare(recording.language) { onModelDownload($0) }
+                onModelDownload(nil)
                 try await transcribe(&recording)
             }
             if recording.stage == .transcribed { try await summarise(&recording) }

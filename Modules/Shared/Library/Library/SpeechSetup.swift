@@ -2,8 +2,8 @@ import Domain
 import Foundation
 import Observation
 
-/// The language stories are told in, and the download of the speech model it needs. It outlives every screen, so a
-/// download goes on while the reader does something else.
+/// The language stories are told in, and the speech model that writes them down, which is the same for every language.
+/// It outlives every screen, so a download goes on while the reader does something else.
 @Observable
 public final class SpeechSetup {
     public struct Language: Identifiable, Hashable {
@@ -13,61 +13,71 @@ public final class SpeechSetup {
 
     public enum Phase: Equatable {
         case checking
-        /// The model still has to be downloaded. The size is known for models that aren't the system's.
+        /// The model still has to be downloaded.
         case missing(megabytes: Int?)
+        /// The share that is downloaded. At 1 the model is being fitted to the device, which can take a minute.
         case preparing(Double)
         case ready
         case failed
     }
 
     private static let key = "recordingLanguage"
-    /// The language whose download was started and has not ended well yet.
+    /// Whether a download was started and has not ended well yet.
     private static let unfinishedKey = "unfinishedSpeechDownload"
 
     public private(set) var phase = Phase.checking
     public private(set) var languages: [Language] = []
+    /// Only a language someone picks is kept. Until then it follows the phone's.
     public var language: String {
-        didSet {
-            guard language != oldValue else { return }
-            defaults.set(language, forKey: Self.key)
-            phase = .checking
+        get { current }
+        set {
+            current = newValue
+            defaults.set(newValue, forKey: Self.key)
         }
     }
 
+    private var current: String
     @ObservationIgnored private let models: any SpeechModels
     @ObservationIgnored private let defaults: UserDefaults
+    /// The phone's languages, the most wanted first.
+    @ObservationIgnored private let preferred: [String]
 
-    public init(models: any SpeechModels, defaults: UserDefaults = .standard) {
+    public init(
+        models: any SpeechModels, defaults: UserDefaults = .standard,
+        preferred: [String] = Locale.preferredLanguages
+    ) {
         self.models = models
         self.defaults = defaults
-        language = defaults.string(forKey: Self.key) ?? Locale.preferredLanguages.first ?? "en-US"
+        self.preferred = preferred
+        current = defaults.string(forKey: Self.key) ?? preferred.first ?? "en"
     }
 
     public func loadLanguages() async {
         guard languages.isEmpty else { return }
-        let all = Set(await models.languages())
-        let asked = language
-        let usable = await usable(asked, among: all)
-        guard languages.isEmpty else { return }
-        if language == asked { language = usable }
-        languages = all.union([language]).map {
+        let offered = Set(await models.languages())
+        let familiar = [current] + preferred + ["en"]
+        current = familiar.lazy.compactMap { Self.tag(of: $0, among: offered) }.first ?? offered.min() ?? current
+        languages = offered.map {
             Language(id: $0, name: Locale.current.localizedString(forIdentifier: $0) ?? $0)
         }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
-    /// Finds out whether the language can be transcribed right away.
+    /// Finds out whether stories can be written down right away. The model may also have come with a recording that
+    /// needed it.
     public func check() async {
-        // The phone's own language may be one that nothing here understands. Then another one is chosen first.
         await loadLanguages()
-        guard phase == .checking else { return }
-        let checked = language
-        let state = await models.state(for: checked)
-        guard checked == language, phase == .checking else { return }
-        phase = switch state {
-        case .ready: .ready
-        case .system: .missing(megabytes: nil)
-        case .download(let megabytes): .missing(megabytes: megabytes)
-        case .unsupported: .failed
+        let known = phase
+        switch known {
+        case .preparing, .ready: return
+        case .checking, .missing, .failed: break
+        }
+        let state = await models.state(for: language)
+        guard phase == known else { return }
+        switch state {
+        case .ready: phase = .ready
+        // A failure is shown until the download is tried again.
+        case .download(let megabytes): if known != .failed { phase = .missing(megabytes: megabytes) }
+        case .unsupported: phase = .failed
         }
     }
 
@@ -78,48 +88,40 @@ public final class SpeechSetup {
         case .missing, .failed: break
         case .checking, .preparing, .ready: return
         }
-        let wanted = language
         phase = .preparing(0)
-        defaults.set(wanted, forKey: Self.unfinishedKey)
+        defaults.set(true, forKey: Self.unfinishedKey)
         // A task of its own, so a screen that closes doesn't stop the download.
-        await Task { await fetch(wanted) }.value
+        await Task { await fetch() }.value
     }
 
-    /// Takes up a download that the app was closed on, or that failed.
+    /// Takes up a download that the app was closed on, or that failed. Without one it only checks.
     public func resume() async {
-        guard let unfinished = defaults.string(forKey: Self.unfinishedKey) else { return }
-        guard unfinished == language else { return defaults.removeObject(forKey: Self.unfinishedKey) }
-        await prepare()
-        if phase == .ready { defaults.removeObject(forKey: Self.unfinishedKey) }
+        await check()
+        guard phase != .ready else { return defaults.removeObject(forKey: Self.unfinishedKey) }
+        if defaults.bool(forKey: Self.unfinishedKey) { await prepare() }
     }
 
-    private func fetch(_ wanted: String) async {
-        var end = Phase.ready
+    private func fetch() async {
         do {
-            try await models.prepare(wanted) { [weak self] share in
-                Task { @MainActor in self?.progressed(to: share, for: wanted) }
+            try await models.prepare(language) { [weak self] share in
+                Task { @MainActor in self?.progressed(to: share) }
             }
-            if defaults.string(forKey: Self.unfinishedKey) == wanted {
-                defaults.removeObject(forKey: Self.unfinishedKey)
-            }
+            defaults.removeObject(forKey: Self.unfinishedKey)
+            phase = .ready
         } catch {
-            end = .failed
+            phase = .failed
         }
-        if wanted == language { phase = end }
     }
 
-    /// The language itself when a story can be told in it, or else the closest one that is offered.
-    private func usable(_ language: String, among all: Set<String>) async -> String {
-        if all.contains(language) { return language }
-        // "ru-UA" is written with the same model as "ru".
-        if let code = Locale(identifier: language).language.languageCode?.identifier, all.contains(code) { return code }
-        if await models.state(for: language) != .unsupported { return language }
-        let familiar = Locale.preferredLanguages + ["en-US"]
-        return familiar.first(where: all.contains) ?? all.min() ?? language
+    /// The offered language that is the same as `language`, which may name a region or be an older code.
+    private static func tag(of language: String, among offered: Set<String>) -> String? {
+        if offered.contains(language) { return language }
+        let code = Locale(identifier: language).language.languageCode?.identifier(.alpha2)
+        return code.flatMap { offered.contains($0) ? $0 : nil }
     }
 
-    private func progressed(to share: Double, for wanted: String) {
-        guard wanted == language, case .preparing(let known) = phase else { return }
+    private func progressed(to share: Double) {
+        guard case .preparing(let known) = phase else { return }
         phase = .preparing(max(known, min(share, 1)))
     }
 }

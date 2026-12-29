@@ -54,10 +54,15 @@ public actor LiveRecordingRepository: RecordingRepository {
 
     public func soundLength(of id: Recording.ID) -> Double? {
         guard let url = sound(of: id), let size = SoundParts.size(of: url), size > 0 else { return nil }
-        // Without room to join its parts the story is as long as its first one, until there is.
+        // Without room to join them, the parts are measured one by one.
         try? SoundParts.join(into: url)
-        guard let file = try? AVAudioFile(forReading: url) else { return 0 }
-        return Double(file.length) / file.fileFormat.sampleRate
+        let parts = (try? SoundParts.parts(of: url).map(\.url)) ?? []
+        return ([url] + parts).map(Self.seconds).reduce(0, +)
+    }
+
+    private static func seconds(in file: URL) -> Double {
+        guard let sound = try? AVAudioFile(forReading: file) else { return 0 }
+        return Double(sound.length) / sound.fileFormat.sampleRate
     }
 
     private func sound(of id: Recording.ID) -> URL? {

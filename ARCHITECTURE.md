@@ -48,3 +48,5 @@ The app target holds the composition root (`AppContainer`), `AppCoordinator`, `R
 | 2026-12-29 | Every pause ends a file, and the parts are joined afterwards | A recorder that a phone call stopped could write over its file |
 | 2026-12-29 | A recording is on disk before it is told, and `save` never creates one | A closed app loses no story, and late work can't bring a deleted one back |
 | 2026-12-29 | `RecordingStore` owns all work on recordings, one at a time | Leaving a screen stops nothing, and only one speech model is in memory |
+| 2026-12-30 | Whisper is the only transcription engine | It was the more accurate in our comparison and knows about a hundred languages. Everyone downloads its 217 MB once |
+| 2026-12-30 | Whisper's first load belongs to its download | It took 33 seconds on a Mac, and the first story shouldn't wait for that |

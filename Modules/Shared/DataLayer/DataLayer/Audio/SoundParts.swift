@@ -17,7 +17,7 @@ enum SoundParts {
         return sound.deletingLastPathComponent().appending(path: "\(prefix)\(start).aac")
     }
 
-    /// Moves every part to the end of `sound`. When there is no room for it, the parts stay as they are.
+    /// Moves every part to the end of `sound`. When there is no room for one, it stays as it is.
     static func join(into sound: URL) throws {
         for part in try parts(of: sound) {
             let whole = try FileHandle(forWritingTo: sound)
@@ -25,8 +25,16 @@ enum SoundParts {
             let added = try FileHandle(forReadingFrom: part.url)
             defer { try? added.close() }
             try whole.truncate(atOffset: part.start)
-            while let bytes = try added.read(upToCount: piece), !bytes.isEmpty { try whole.write(contentsOf: bytes) }
-            try whole.synchronize()
+            do {
+                while let bytes = try added.read(upToCount: piece), !bytes.isEmpty {
+                    try whole.write(contentsOf: bytes)
+                }
+                try whole.synchronize()
+            } catch {
+                // Half a copy would only take the last free space from everything else.
+                try? whole.truncate(atOffset: part.start)
+                throw error
+            }
             try FileManager.default.removeItem(at: part.url)
         }
     }
@@ -38,7 +46,8 @@ enum SoundParts {
         return attributes?[.size] as? UInt64
     }
 
-    private static func parts(of sound: URL) throws -> [(start: UInt64, url: URL)] {
+    /// The parts that are not joined yet, in the order they were told.
+    static func parts(of sound: URL) throws -> [(start: UInt64, url: URL)] {
         try FileManager.default.contentsOfDirectory(
             at: sound.deletingLastPathComponent(), includingPropertiesForKeys: nil
         )

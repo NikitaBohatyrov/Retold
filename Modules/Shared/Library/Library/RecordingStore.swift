@@ -15,7 +15,8 @@ public final class RecordingStore {
     public private(set) var recordings: [Recording] = []
     /// The recordings still to be written down and summarised. The first one is being worked on.
     public private(set) var queue: [Recording.ID] = []
-    /// The share of the speech model that is there, while the first in the queue waits for its download.
+    /// The share of the speech model that is there, while the first in the queue waits for it. At 1 the model is being
+    /// fitted to the device.
     public private(set) var modelDownload: Double?
     public private(set) var isLoaded = false
 
@@ -161,9 +162,9 @@ public final class RecordingStore {
         replace(done)
     }
 
-    private func downloaded(_ share: Double, for id: Recording.ID) {
+    private func downloaded(_ share: Double?, for id: Recording.ID) {
         guard queue.first == id else { return }
-        modelDownload = share < 1 ? share : nil
+        modelDownload = share
     }
 
     /// Sounds can't be opened while the device is locked, so work that was stopped by that goes on afterwards.
@@ -194,7 +195,7 @@ public final class RecordingStore {
     private func waitingForATap(_ recording: Recording) -> Recording {
         guard recording.stage != .ready, recording.failure == nil, !recording.goesOnByItself else { return recording }
         var recording = recording
-        recording.failure = .transcriptionFailed
+        recording.failure = .interrupted
         return recording
     }
 

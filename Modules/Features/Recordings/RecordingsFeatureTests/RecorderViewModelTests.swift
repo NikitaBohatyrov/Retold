@@ -18,7 +18,7 @@ struct RecorderViewModelTests {
         speech = SpeechSetup(
             models: PlayedSpeechModels(step: .zero), defaults: UserDefaults(suiteName: UUID().uuidString) ?? .standard
         )
-        speech.language = "en-GB"
+        speech.language = "en"
     }
 
     @Test func aFinishedStoryIsKeptInTheChosenLanguage() async {

@@ -1,8 +1,10 @@
+import CoreML
 import Domain
 import Foundation
 import os
 import PreviewSupport
 import Testing
+import WhisperKit
 @testable import DataLayer
 
 struct WhisperModelTests {
@@ -29,7 +31,6 @@ struct WhisperModelTests {
             downloads.add(1)
             report(0.4)
             await gate.pass()
-            report(0.7)
         }
         let (first, second) = (Log<Double>(), Log<Double>())
         async let one = model.folder { first.add($0) }
@@ -44,8 +45,6 @@ struct WhisperModelTests {
 
         #expect(try await one == two)
         #expect(downloads.all.count == 1)
-        #expect(first.all.last == 1)
-        #expect(second.all.last == 1)
         #expect(await model.isReady)
     }
 
@@ -75,6 +74,18 @@ struct WhisperModelTests {
 
         _ = try await model.folder()
         #expect(await model.isReady)
+    }
+
+    /// The recording that waits for the model did nothing wrong, so it goes on once the model works.
+    @Test(arguments: [
+        (WhisperError.modelsUnavailable() as any Error, DomainError.speechModelNotReady),
+        (NSError(domain: MLModelErrorDomain, code: 0), .speechModelNotReady),
+        (URLError(.notConnectedToInternet), .speechModelMissing),
+        (CocoaError(.fileWriteOutOfSpace), .diskFull),
+    ])
+    func aModelThatDoesNotLoadIsAPassingFailure(error: any Error, failure: DomainError) {
+        #expect(WhisperDownload.explained(error) == failure)
+        #expect(failure.isPassing)
     }
 
     private func makeModel(_ fetch: @escaping WhisperModel.Fetch) -> WhisperModel {
