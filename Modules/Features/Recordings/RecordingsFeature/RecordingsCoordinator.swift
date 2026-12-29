@@ -37,6 +37,8 @@ public final class RecordingsCoordinator {
         }
     }
 
+    /// Whether recordings are being picked, when nothing else should cover the bottom of the screen.
+    public private(set) var isSelecting = false
     let router = Router<RecordingsRoute>()
     @ObservationIgnored private let dependencies: Dependencies
     @ObservationIgnored private let outputs: Outputs
@@ -56,7 +58,8 @@ public final class RecordingsCoordinator {
             outputs: .init(
                 onRecord: { [weak self] in self?.record() },
                 onOpen: { [weak self] in self?.router.push(.detail($0)) },
-                onMakeBook: outputs.onMakeBook, onAddToBook: outputs.onAddToBook
+                onMakeBook: outputs.onMakeBook, onAddToBook: outputs.onAddToBook,
+                onSelecting: { [weak self] in self?.isSelecting = $0 }
             )
         ))
     }

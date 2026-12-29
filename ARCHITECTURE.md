@@ -2,7 +2,7 @@
 
 Read this before adding or moving code. When a decision changes, update this file in the same commit.
 
-- SwiftUI, iOS 26, Swift 6, `@Observable`, Swift Testing
+- SwiftUI, iOS 26.1, Swift 6, `@Observable`, Swift Testing
 - MVVM-C screens on Clean Architecture layers, split into modules
 - One repository and one local package. Modules are folders in it, never repositories or submodules of their own.
 

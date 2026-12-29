@@ -9,6 +9,11 @@ extension Error {
             String(localized: "Retold can't use the microphone. Allow it in Settings, under Retold.")
         case DomainError.recordingFailed:
             String(localized: "The recording stopped. Check that no other app is using the microphone.")
+        case DomainError.transcriptionFailed:
+            String(localized: """
+            This recording couldn't be written down. It is safe. Check that you're online, since the first \
+            transcription in a language downloads its speech model.
+            """)
         case DomainError.languageNotSupported:
             String(localized: "This iPhone can't transcribe that language yet. The recording is safe.")
         case DomainError.nothingHeard:

@@ -11,10 +11,18 @@ final class RecordingsViewModel {
         var onOpen: (Recording.ID) -> Void
         var onMakeBook: ([Recording.ID]) -> Void
         var onAddToBook: ([Recording.ID], Book.ID) -> Void
+        /// The bottom of the screen belongs to the selection while there is one.
+        var onSelecting: (Bool) -> Void
     }
 
     var query = ""
     var selection: Set<Recording.ID> = []
+    var isSelecting = false {
+        didSet {
+            selection = []
+            outputs.onSelecting(isSelecting)
+        }
+    }
     var isConfirmingDelete = false
     var isShowingError = false
     private(set) var error = ""
@@ -74,12 +82,12 @@ final class RecordingsViewModel {
 
     func makeBook() {
         outputs.onMakeBook(orderedSelection)
-        selection = []
+        isSelecting = false
     }
 
     func add(to book: Book.ID) {
         outputs.onAddToBook(orderedSelection, book)
-        selection = []
+        isSelecting = false
     }
 
     func askToDelete(_ ids: Set<Recording.ID>) {

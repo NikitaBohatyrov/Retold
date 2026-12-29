@@ -15,13 +15,14 @@ struct ChapterRow: View {
             }
             .accessibilityElement(children: .combine)
             Spacer()
-            Menu("Retell this chapter", systemImage: "quote.bubble") {
+            Menu {
                 ForEach(Tone.allCases) { tone in
                     Button(tone.name) { onRetell(tone) }
                 }
+            } label: {
+                Label("Retell this chapter", systemImage: "quote.bubble").labelStyle(.iconOnly)
+                    .frame(width: 44, height: 44).contentShape(.rect)
             }
-            .labelStyle(.iconOnly)
-            .frame(minWidth: 44, minHeight: 44)
         }
         .padding(.vertical, Spacing.xxs)
     }

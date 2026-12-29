@@ -1,10 +1,12 @@
 import Domain
 import Foundation
 import Observation
+import OSLog
 
 /// Every recording in the app, and the work running on them. The recordings and the books both read it.
 @Observable
 public final class RecordingStore {
+    @ObservationIgnored private let log = Logger(subsystem: "com.retold.app", category: "recordings")
     public private(set) var recordings: [Recording] = []
     public private(set) var working: Set<Recording.ID> = []
     public private(set) var failures: [Recording.ID: DomainError] = [:]
@@ -49,7 +51,8 @@ public final class RecordingStore {
         } catch is CancellationError {
             return
         } catch {
-            failures[id] = error as? DomainError ?? .recordingFailed
+            log.error("Processing \(id) failed: \(String(describing: error), privacy: .public)")
+            failures[id] = error as? DomainError ?? .transcriptionFailed
             // The transcript may be saved although the summary failed.
             if let kept = try? await repository.recordings().first(where: { $0.id == id }) { replace(kept) }
         }

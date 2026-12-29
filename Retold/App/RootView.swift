@@ -14,7 +14,7 @@ struct RootView: View {
                 BooksFlowView(coordinator: coordinator.books)
             }
         }
-        .tabViewBottomAccessory {
+        .tabViewBottomAccessory(isEnabled: !coordinator.recordings.isSelecting) {
             Button("Record a story", systemImage: "mic.fill", action: coordinator.record)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }

@@ -26,7 +26,7 @@ struct BookView: View {
                         if book.isEmpty {
                             Text("This book is waiting for its first story.").foregroundStyle(.secondary)
                         } else {
-                            Button("Read", systemImage: "book", action: viewModel.read)
+                            Button("Read", action: viewModel.read)
                                 .buttonStyle(.glassProminent).controlSize(.large)
                         }
                     }

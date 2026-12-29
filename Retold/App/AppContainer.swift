@@ -52,7 +52,7 @@ struct AppContainer {
                 repository: repository, transcriber: PlayedTranscriber(), digester: PlayedDigester()
             )),
             books: BookStore(repository: InMemoryBookRepository([SampleStories.book])),
-            recorder: LiveVoiceRecorder(), player: PlayedVoicePlayer(),
+            recorder: PlayedVoiceRecorder(), player: PlayedVoicePlayer(),
             write: WriteBookUseCase(assistant: isPlayed ? SampleStories.assistant() : aiConnect),
             aiConnect: aiConnect, languages: { ["en-GB", "uk-UA"] }
         )

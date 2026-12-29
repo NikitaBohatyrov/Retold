@@ -41,7 +41,7 @@ window opens in a second web view, because the first one waits for its answer.
 
 ## Run it
 
-Xcode 27 or later, iOS 26 or later.
+Xcode 27 or later, iOS 26.1 or later.
 
 ```bash
 open Retold.xcodeproj

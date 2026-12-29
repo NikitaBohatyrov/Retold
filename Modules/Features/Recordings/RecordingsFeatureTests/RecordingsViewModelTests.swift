@@ -78,7 +78,9 @@ struct RecordingsViewModelTests {
         ))
         return RecordingsViewModel(
             store: store, books: BookStore(repository: InMemoryBookRepository([.fixture])),
-            outputs: .init(onRecord: {}, onOpen: { _ in }, onMakeBook: onMakeBook, onAddToBook: { _, _ in })
+            outputs: .init(
+                onRecord: {}, onOpen: { _ in }, onMakeBook: onMakeBook, onAddToBook: { _, _ in }, onSelecting: { _ in }
+            )
         )
     }
 }

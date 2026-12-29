@@ -107,6 +107,7 @@ public struct BookPageView: View {
                 }
             }
             .buttonStyle(.plain)
+            .accessibilityValue(isPlaying ? "Playing" : "")
             .accessibilityHint(isPlaying ? "Stops the voice" : "Plays it as you told it")
         } else {
             text

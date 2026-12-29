@@ -22,7 +22,7 @@ let logic: [SwiftSetting] = [
 let package = Package(
     name: "Modules",
     defaultLocalization: "en",
-    platforms: [.iOS(.v26)],
+    platforms: [.iOS("26.1")],
     products: [
         "Domain", "Navigation", "DataLayer", "AIConnect", "Library", "DesignSystem", "PreviewSupport",
         "Publishing", "RecordingsFeature", "BooksFeature",

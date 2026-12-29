@@ -40,6 +40,7 @@ struct RecordingRow: View {
                 }
             }
             .font(.footnote).foregroundStyle(.secondary)
+            .labelIconToTitleSpacing(Spacing.xxs)
         }
         .padding(.vertical, Spacing.xs)
         .accessibilityElement(children: row.failure == nil ? .combine : .contain)

@@ -5,7 +5,6 @@ import SwiftUI
 /// The recordings, newest first. Selecting several starts a book from them.
 struct RecordingsView: View {
     @State private var viewModel: RecordingsViewModel
-    @State private var editMode = EditMode.inactive
 
     init(viewModel: RecordingsViewModel) {
         _viewModel = State(initialValue: viewModel)
@@ -17,7 +16,9 @@ struct RecordingsView: View {
                 RecordingRow(row: row, onRetry: { Task { await viewModel.retry(row.id) } })
                     .contentShape(.rect)
                     .onTapGesture { viewModel.open(row.id) }
-                    .allowsHitTesting(!editMode.isEditing || row.failure != nil)
+                    .allowsHitTesting(!viewModel.isSelecting || row.failure != nil)
+                    .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+                    .listRowBackground(Color.clear)
                     .swipeActions {
                         Button("Delete", systemImage: "trash", role: .destructive) { viewModel.askToDelete([row.id]) }
                     }
@@ -28,8 +29,8 @@ struct RecordingsView: View {
         .overlay { emptyState }
         .navigationTitle("Recordings")
         .toolbar { toolbar }
-        .toolbarVisibility(editMode.isEditing ? .hidden : .automatic, for: .tabBar)
-        .environment(\.editMode, $editMode)
+        .toolbarVisibility(viewModel.isSelecting ? .hidden : .automatic, for: .tabBar)
+        .environment(\.editMode, .constant(viewModel.isSelecting ? .active : .inactive))
         .task { await viewModel.load() }
         .confirmationDialog("Delete?", isPresented: $viewModel.isConfirmingDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { Task { await viewModel.delete() } }
@@ -57,31 +58,24 @@ struct RecordingsView: View {
         if !viewModel.isEmpty {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(
-                    editMode.isEditing ? "Done" : "Select", systemImage: editMode.isEditing ? "checkmark" : "checklist"
+                    viewModel.isSelecting ? "Done" : "Select",
+                    systemImage: viewModel.isSelecting ? "checkmark" : "checklist"
                 ) {
-                    withAnimation { editMode = editMode.isEditing ? .inactive : .active }
-                    viewModel.selection = []
+                    withAnimation { viewModel.isSelecting.toggle() }
                 }
             }
         }
-        if editMode.isEditing {
+        if viewModel.isSelecting {
             ToolbarItemGroup(placement: .bottomBar) {
                 Button("Delete", systemImage: "trash", role: .destructive) { viewModel.askToDelete(viewModel.selection) }
                     .disabled(viewModel.selection.isEmpty)
                 Spacer()
-                Menu("Use in a book", systemImage: "book") {
-                    Button("New book", systemImage: "plus") {
-                        viewModel.makeBook()
-                        editMode = .inactive
-                    }
+                Menu("Use in a book") {
+                    Button("New book", systemImage: "plus", action: viewModel.makeBook)
                     ForEach(viewModel.books) { book in
-                        Button(book.title) {
-                            viewModel.add(to: book.id)
-                            editMode = .inactive
-                        }
+                        Button(book.title) { viewModel.add(to: book.id) }
                     }
                 }
-                .labelStyle(.titleAndIcon)
                 .disabled(!viewModel.canUseSelection)
             }
         }
