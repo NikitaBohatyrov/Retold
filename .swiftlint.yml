@@ -1,0 +1,16 @@
+# The defaults, with the few lengths this project keeps to.
+excluded:
+  - build
+  - .claude
+  - AIPage/node_modules
+line_length:
+  warning: 120
+  ignores_urls: true
+identifier_name:
+  min_length: 1
+trailing_comma:
+  mandatory_comma: true
+opt_in_rules:
+  - force_unwrapping
+  - first_where
+  - empty_count

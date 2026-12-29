@@ -36,7 +36,7 @@ struct PagedBook: View {
                 Color(purpose == .printing ? .secondarySystemBackground : .systemBackground)
                 // It stays under the pages once they are open. A cover that came back only to close would be new on
                 // screen, with nothing to move from.
-                if opening != nil { cover(space: space) }
+                if opening != nil { cover(space: space).allowsHitTesting(false) }
                 if opening == nil || hasOpened, !layout.pages.isEmpty, let style = layout.style {
                     PageCurl(
                         pageCount: layout.pages.count, current: layout.current, isSpread: layout.isSpread,
