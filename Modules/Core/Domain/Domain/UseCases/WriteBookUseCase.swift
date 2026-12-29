@@ -15,20 +15,29 @@ public struct WriteBookUseCase {
     }
 
     /// The AI reads the outline and the new material, and decides whether each story continues an act, changes a
-    /// passage or opens a new act.
-    public func add(_ recordings: [Recording], to book: Book) async throws -> Draft {
-        let editor = ManuscriptEditor(book: book, recordings: recordings)
-        let prompt = """
-        Work these recordings into the book.
+    /// passage or opens a new act. It works in one recording at a time, in the order given, so each one meets the book
+    /// the last one left.
+    public func add(
+        _ recordings: [Recording], to book: Book, onProgress: (Recording) -> Void = { _ in }
+    ) async throws -> Draft {
+        var draft = book
+        for recording in recordings {
+            onProgress(recording)
+            let prompt = """
+            Work this recording into the book.
 
-        # The book so far
-        \(BookContext(book: book).outline)
+            # The book so far
+            \(BookContext(book: draft).outline)
 
-        # New recordings
-        \(recordings.map(RecordingMaterial.markdown).joined(separator: "\n\n"))
-        """
-        var draft = try await run(editor, tone: book.tone, prompt: prompt, tools: ManuscriptTool.allCases)
-        draft.recordingIDs += recordings.map(\.id).filter { !draft.recordingIDs.contains($0) }
+            # The new recording
+            \(RecordingMaterial.markdown(recording))
+            """
+            draft = try await run(
+                ManuscriptEditor(book: draft, recordings: [recording]), tone: book.tone, prompt: prompt,
+                tools: ManuscriptTool.allCases
+            )
+            if !draft.recordingIDs.contains(recording.id) { draft.recordingIDs.append(recording.id) }
+        }
         return Draft(book: draft, changes: changes(from: book, to: draft))
     }
 

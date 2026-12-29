@@ -3,6 +3,7 @@ import DataLayer
 import Domain
 import Foundation
 import Library
+import PreviewSupport
 
 /// Builds what the app runs on. Only this file knows which implementation stands behind a protocol.
 struct AppContainer {
@@ -10,19 +11,51 @@ struct AppContainer {
     let books: BookStore
     let recorder: any VoiceRecorder
     let player: any VoicePlayer
-    let assistant: AIConnectAssistant
+    let write: WriteBookUseCase
+    let aiConnect: AIConnectAssistant
     let languages: () async -> [String]
 
-    static func live() -> AppContainer {
+    static func make() -> AppContainer {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-mock") { return mock() }
+        #endif
+        return live()
+    }
+
+    private static func live() -> AppContainer {
         let repository = LiveRecordingRepository()
-        let siteKey = Bundle.main.object(forInfoDictionaryKey: "TensorPassSiteKey") as? String
+        let aiConnect = makeAIConnect()
         return AppContainer(
             recordings: RecordingStore(repository: repository, process: ProcessRecordingUseCase(
                 repository: repository, transcriber: SpeechTranscription(), digester: OnDeviceDigester()
             )),
             books: BookStore(repository: LiveBookRepository()),
-            recorder: LiveVoiceRecorder(), player: LiveVoicePlayer(), assistant: AIConnectAssistant(siteKey: siteKey),
-            languages: SpeechTranscription.languages
+            recorder: LiveVoiceRecorder(), player: LiveVoicePlayer(), write: WriteBookUseCase(assistant: aiConnect),
+            aiConnect: aiConnect, languages: SpeechTranscription.languages
         )
     }
+
+    /// `TensorPassSiteKey` in Info.plist lets readers use a TensorPass plan. It is public, and empty by default.
+    private static func makeAIConnect() -> AIConnectAssistant {
+        let siteKey = Bundle.main.object(forInfoDictionaryKey: "TensorPassSiteKey") as? String
+        return AIConnectAssistant(siteKey: siteKey)
+    }
+
+    #if DEBUG
+    /// Sample stories and a played AI. `-disconnected` leaves the real AI in place, which asks for an account.
+    private static func mock() -> AppContainer {
+        let repository = InMemoryRecordingRepository(SampleStories.recordings)
+        let aiConnect = makeAIConnect()
+        let isPlayed = !ProcessInfo.processInfo.arguments.contains("-disconnected")
+        return AppContainer(
+            recordings: RecordingStore(repository: repository, process: ProcessRecordingUseCase(
+                repository: repository, transcriber: PlayedTranscriber(), digester: PlayedDigester()
+            )),
+            books: BookStore(repository: InMemoryBookRepository([SampleStories.book])),
+            recorder: LiveVoiceRecorder(), player: PlayedVoicePlayer(),
+            write: WriteBookUseCase(assistant: isPlayed ? SampleStories.assistant() : aiConnect),
+            aiConnect: aiConnect, languages: { ["en-GB", "uk-UA"] }
+        )
+    }
+    #endif
 }

@@ -1,0 +1,61 @@
+import Domain
+import Library
+import PreviewSupport
+import Testing
+@testable import BooksFeature
+
+struct WritingViewModelTests {
+    private let books = BookStore(repository: InMemoryBookRepository([SampleStories.book]))
+    private let repository = InMemoryRecordingRepository(SampleStories.recordings)
+
+    @Test func theBookChangesOnlyWhenTheDraftIsKept() async throws {
+        let viewModel = try await makeViewModel(SampleStories.assistant(pace: .zero))
+
+        await viewModel.run()
+
+        guard case .review(let changes) = viewModel.state else {
+            Issue.record("Expected changes, got \(viewModel.state)")
+            return
+        }
+        #expect(changes.count == 3)
+        #expect(books["b-harbour"]?.acts.count == 2)
+        await viewModel.keep()
+        #expect(books["b-harbour"]?.acts.map(\.title).last == "The boat with no name")
+        #expect(books["b-harbour"]?.recordingIDs.contains("r-boat") == true)
+    }
+
+    @Test func aMissingAccountAsksToConnectAndThenTriesAgain() async throws {
+        let viewModel = try await makeViewModel(PlayedWritingAssistant { _, _ in throw WritingError.notConnected })
+
+        await viewModel.run()
+
+        guard case .failed(_, needsAccount: true) = viewModel.state else {
+            Issue.record("Expected a missing account, got \(viewModel.state)")
+            return
+        }
+        viewModel.connect()
+        viewModel.retry()
+        #expect(!viewModel.isConnecting)
+        #expect(viewModel.attempt == 1)
+    }
+
+    @Test func anAnswerWithoutChangesSaysSo() async throws {
+        let viewModel = try await makeViewModel(PlayedWritingAssistant { _, _ in "Done" })
+
+        await viewModel.run()
+
+        #expect(viewModel.state == .unchanged)
+    }
+
+    private func makeViewModel(_ assistant: PlayedWritingAssistant) async throws -> WritingViewModel {
+        let recordings = RecordingStore(repository: repository, process: ProcessRecordingUseCase(
+            repository: repository, transcriber: PlayedTranscriber(), digester: PlayedDigester()
+        ))
+        try await recordings.load()
+        try await books.load()
+        return WritingViewModel(
+            job: .add(["r-boat"], to: "b-harbour"), books: books, recordings: recordings,
+            write: WriteBookUseCase(assistant: assistant), onDone: {}
+        )
+    }
+}

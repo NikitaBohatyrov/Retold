@@ -36,6 +36,20 @@
         "identifier": "RecordingsFeatureTests",
         "name": "RecordingsFeatureTests"
       }
+    },
+    {
+      "target": {
+        "containerPath": "container:Modules",
+        "identifier": "PublishingTests",
+        "name": "PublishingTests"
+      }
+    },
+    {
+      "target": {
+        "containerPath": "container:Modules",
+        "identifier": "BooksFeatureTests",
+        "name": "BooksFeatureTests"
+      }
     }
   ],
   "version": 1

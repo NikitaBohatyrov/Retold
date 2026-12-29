@@ -25,7 +25,7 @@ let package = Package(
     platforms: [.iOS(.v26)],
     products: [
         "Domain", "Navigation", "DataLayer", "AIConnect", "Library", "DesignSystem", "PreviewSupport",
-        "RecordingsFeature",
+        "Publishing", "RecordingsFeature", "BooksFeature",
     ].map { .library(name: $0, targets: [$0]) },
     targets: [
         // MARK: Core
@@ -56,6 +56,15 @@ let package = Package(
             name: "DesignSystem", path: "Shared/DesignSystem/DesignSystem", resources: [.process("Resources")],
             swiftSettings: interface
         ),
+        // A book as pages: cover, page layout, print PDF and web copy.
+        .target(
+            name: "Publishing", dependencies: ["Domain", "DesignSystem"], path: "Shared/Publishing/Publishing",
+            swiftSettings: interface
+        ),
+        .testTarget(
+            name: "PublishingTests", dependencies: ["Publishing", "PreviewSupport"],
+            path: "Shared/Publishing/PublishingTests", swiftSettings: interface
+        ),
 
         // MARK: Features
         .target(
@@ -65,6 +74,14 @@ let package = Package(
         .testTarget(
             name: "RecordingsFeatureTests", dependencies: ["RecordingsFeature", "PreviewSupport"],
             path: "Features/Recordings/RecordingsFeatureTests", swiftSettings: interface
+        ),
+        .target(
+            name: "BooksFeature", dependencies: ["Domain", "Navigation", "Library", "DesignSystem", "Publishing"],
+            path: "Features/Books/BooksFeature", swiftSettings: interface
+        ),
+        .testTarget(
+            name: "BooksFeatureTests", dependencies: ["BooksFeature", "PreviewSupport"],
+            path: "Features/Books/BooksFeatureTests", swiftSettings: interface
         ),
 
         // MARK: Tools
