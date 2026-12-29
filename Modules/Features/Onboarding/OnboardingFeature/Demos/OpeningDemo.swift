@@ -2,7 +2,8 @@ import DesignSystem
 import Publishing
 import SwiftUI
 
-/// A small book that opens and closes when it is tapped.
+/// A small book that opens and closes when it is tapped. It is a picture of a book, so its words are as large as its
+/// pages allow, whatever the reader's text size.
 struct OpeningDemo: View {
     @State private var isOpen = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -26,6 +27,7 @@ struct OpeningDemo: View {
                 }
             }
             .buttonStyle(.plain)
+            .minimumScaleFactor(0.5).dynamicTypeSize(.large)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityLabel(isOpen ? "Close the book" : "Open the book")
         }

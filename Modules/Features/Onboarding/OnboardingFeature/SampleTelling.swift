@@ -8,8 +8,8 @@ enum SampleTelling: String, CaseIterable, Identifiable {
 
     static let chapter = String(localized: "A hundred and twelve steps")
     static let spoken = String(localized: """
-        So my grandfather, he kept the light at Carrow Point. And there were, what, a hundred and twelve steps. He made \
-        us count them out loud.
+        So my grandfather, he kept the light at Carrow Point. And there were, what, a hundred and twelve steps. He \
+        made us count them out loud.
         """)
 
     var name: String {

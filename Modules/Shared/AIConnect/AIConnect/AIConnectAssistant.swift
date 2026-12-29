@@ -48,8 +48,9 @@ public final class AIConnectAssistant: NSObject, WritingAssistant {
         listener?.cancel()
     }
 
-    /// Loads the page once. Later calls wait for the same load, and a failed load can be tried again.
-    func start() async throws {
+    /// Loads the page once, which is what finds an account that was connected before; `connection` then tells. Later
+    /// calls wait for the same load, and a failed load can be tried again.
+    public func start() async throws {
         if let starting {
             return try await starting.value
         }

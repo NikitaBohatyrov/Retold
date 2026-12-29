@@ -99,6 +99,10 @@ let package = Package(
             name: "OnboardingFeature", dependencies: ["Library", "DesignSystem", "Publishing"],
             path: "Features/Onboarding/OnboardingFeature", swiftSettings: interface
         ),
+        .testTarget(
+            name: "OnboardingFeatureTests", dependencies: ["OnboardingFeature", "PreviewSupport"],
+            path: "Features/Onboarding/OnboardingFeatureTests", swiftSettings: interface
+        ),
 
         // MARK: Tools
         // Sample stories and played services, for previews, tests and `-mock` launches.

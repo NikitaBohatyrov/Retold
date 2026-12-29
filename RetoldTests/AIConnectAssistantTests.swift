@@ -1,5 +1,6 @@
 import Domain
 import Foundation
+import Observation
 import Testing
 import WebKit
 @testable import AIConnect
@@ -37,6 +38,19 @@ struct AIConnectAssistantTests {
         #expect(received == ["add_passage: The workshop smelled of pine."])
         #expect(answer == "Done, tool said saved")
         #expect(assistant.connection.canAnswer)
+    }
+
+    /// The page tells it shortly after it has loaded, with no task run and nothing tapped.
+    @Test(.timeLimit(.minutes(1))) func aSignInThatWasKeptIsFoundByLoadingThePage() async throws {
+        let assistant = AIConnectAssistant(
+            files: { try AIPageFiles.bundled(siteKey: nil) }, userScripts: [Self.script(Self.playedProvider)]
+        )
+        #expect(!assistant.connection.canAnswer)
+
+        try await assistant.start()
+
+        for await canAnswer in Observations({ assistant.connection.canAnswer }) where canAnswer { return }
+        Issue.record("The kept sign-in was not found")
     }
 
     private static func script(_ source: String) -> WKUserScript {
