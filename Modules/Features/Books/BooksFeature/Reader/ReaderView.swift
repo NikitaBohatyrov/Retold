@@ -64,6 +64,7 @@ struct ReaderView: View {
                 Label("Retell “\(chapter.title)”", systemImage: "quote.bubble")
             }
         }
+        Button("Talk to your book", systemImage: "bubble.left.and.text.bubble.right", action: viewModel.talk)
         Button("Cover and title", systemImage: "paintbrush", action: viewModel.editDetails)
         if !book.isEmpty {
             Divider()

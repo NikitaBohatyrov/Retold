@@ -40,6 +40,11 @@ extension AIConnectAssistant: WKUIDelegate {
         _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
         for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures
     ) -> WKWebView? {
+        // A link in the chat has an address from the start. A sign-in gets its own once the window is there.
+        if webView === self.webView, let url = navigationAction.request.url, url.scheme == "https" {
+            UIApplication.shared.open(url)
+            return nil
+        }
         let window = WKWebView(frame: webView.bounds, configuration: configuration)
         window.uiDelegate = self
         window.navigationDelegate = self

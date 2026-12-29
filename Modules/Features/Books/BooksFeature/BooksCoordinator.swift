@@ -13,16 +13,20 @@ public final class BooksCoordinator {
         let write: WriteBookUseCase
         /// "Connect your AI", which belongs to another module. It gets the action that closes it.
         let connectAI: (_ onDone: @escaping () -> Void) -> AnyView
+        /// A chat with the reader's AI, which belongs to the same module.
+        let chat: (ChatSetup, @escaping ChatToolHandler) -> AnyView
 
         public init(
             books: BookStore, recordings: RecordingStore, player: any VoicePlayer, write: WriteBookUseCase,
-            connectAI: @escaping (_ onDone: @escaping () -> Void) -> AnyView
+            connectAI: @escaping (_ onDone: @escaping () -> Void) -> AnyView,
+            chat: @escaping (ChatSetup, @escaping ChatToolHandler) -> AnyView
         ) {
             self.books = books
             self.recordings = recordings
             self.player = player
             self.write = write
             self.connectAI = connectAI
+            self.chat = chat
         }
     }
 
@@ -68,6 +72,7 @@ public final class BooksCoordinator {
         case .details(let id): details(of: id, recordings: [])
         case .writing(let job): writing(job)
         case .reader(let id): reader(id).navigationTransition(.zoom(sourceID: id, in: covers))
+        case .talking(let id): talk(about: id)
         case .printing(let id):
             if let book = dependencies.books[id] {
                 PrintPreview(
@@ -85,10 +90,23 @@ public final class BooksCoordinator {
             outputs: .init(
                 onEditDetails: { [weak self] in self?.readerRouter.present(.details(id)) },
                 onWrite: { [weak self] in self?.readerRouter.presentFullScreen(.writing($0)) },
+                onTalk: { [weak self] in self?.readerRouter.present(.talking(id)) },
                 onPrint: { [weak self] in self?.readerRouter.presentFullScreen(.printing(id)) },
                 onClose: { [weak self] in self?.router.dismiss() }
             )
         ))
+    }
+
+    @ViewBuilder private func talk(about id: Book.ID) -> some View {
+        if let book = dependencies.books[id] {
+            TalkView(
+                viewModel: TalkViewModel(
+                    book: book, books: dependencies.books, recordings: dependencies.recordings,
+                    write: dependencies.write, onDone: { [weak self] in self?.written(id, changed: $0) }
+                ),
+                chat: dependencies.chat
+            )
+        }
     }
 
     private func writing(_ job: WritingJob) -> some View {

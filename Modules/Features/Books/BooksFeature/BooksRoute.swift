@@ -7,6 +7,7 @@ public enum BooksRoute: Hashable, Identifiable {
     case writing(WritingJob)
     case reader(Book.ID)
     case printing(Book.ID)
+    case talking(Book.ID)
 
     public var id: Self { self }
 }

@@ -9,6 +9,7 @@ final class ReaderViewModel {
     struct Outputs {
         var onEditDetails: () -> Void
         var onWrite: (WritingJob) -> Void
+        var onTalk: () -> Void
         var onPrint: () -> Void
         var onClose: () -> Void
     }
@@ -89,6 +90,11 @@ final class ReaderViewModel {
     }
 
     func editDetails() { outputs.onEditDetails() }
+    func talk() {
+        player.stop()
+        outputs.onTalk()
+    }
+
     func print() { outputs.onPrint() }
 
     func close() {

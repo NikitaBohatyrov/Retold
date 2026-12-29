@@ -25,7 +25,7 @@ final class ScriptBridge: NSObject, WKScriptMessageHandlerWithReply {
             return ("", nil)
         }
         do {
-            return (try owner.callTool(body), nil)
+            return (try await owner.callTool(body), nil)
         } catch .badArguments(let reason), .failed(let reason) {
             return (nil, reason)
         } catch {
@@ -36,6 +36,7 @@ final class ScriptBridge: NSObject, WKScriptMessageHandlerWithReply {
 
 extension AIConnectAssistant {
     fileprivate func received(_ event: [String: Any]) {
+        if event["kind"] as? String == "stopTool", let call = event["call"] as? String { return stopTool(call) }
         guard event["kind"] as? String == "state",
               let data = try? JSONSerialization.data(withJSONObject: event),
               let state = try? JSONDecoder().decode(AIConnection.self, from: data) else { return }

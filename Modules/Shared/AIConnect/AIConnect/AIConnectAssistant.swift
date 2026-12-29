@@ -24,7 +24,9 @@ public final class AIConnectAssistant: NSObject, WritingAssistant {
     @ObservationIgnored private let files: () throws -> [String: LoopbackServer.File]
     @ObservationIgnored private var starting: Task<Void, any Error>?
     @ObservationIgnored private var pageLoad: CheckedContinuation<Void, any Error>?
-    @ObservationIgnored private var toolHandlers: [String: ToolHandler] = [:]
+    @ObservationIgnored private var toolHandlers: [String: ChatToolHandler] = [:]
+    /// The tool calls the page waits for, so that it can stop them.
+    @ObservationIgnored private var toolCalls: [String: Task<String, any Error>] = [:]
     @ObservationIgnored private let log = Logger(subsystem: "com.retold.app", category: "ai")
 
     /// `siteKey` is the TensorPass key that lets readers use a TensorPass plan. Without it they can connect OpenRouter.
@@ -86,7 +88,7 @@ public final class AIConnectAssistant: NSObject, WritingAssistant {
         // From here to the call nothing waits, so a Stop comes either before the page knows the task or after.
         try Task.checkCancellation()
         let id = task.id.uuidString
-        toolHandlers[id] = onTool
+        toolHandlers[id] = { try onTool($0, $1) }
         defer { toolHandlers[id] = nil }
         let payload = try AITaskPayload(task).json()
         let reply = try await withTaskCancellationHandler {
@@ -104,6 +106,32 @@ public final class AIConnectAssistant: NSObject, WritingAssistant {
         try Task.checkCancellation()
         guard let text = reply as? String else { throw WritingError.failed("The AI page gave no answer") }
         return try JSONDecoder().decode(AITaskReply.self, from: Data(text.utf8)).answer()
+    }
+
+    /// Puts the chat on the page in place of "Connect your AI". A conversation the reader had about the same thing
+    /// is still there.
+    func openChat(_ setup: ChatSetup, onTool: @escaping ChatToolHandler) async throws {
+        try await start()
+        try Task.checkCancellation()
+        toolHandlers[setup.id] = onTool
+        scaleChat()
+        _ = try await webView.callAsyncJavaScript(
+            "await window.retold.openChat(JSON.parse(chat));", arguments: ["chat": try AIChatPayload(setup).json()],
+            contentWorld: .page
+        )
+    }
+
+    /// The page scales as a whole, since the sizes in AI Connect's chat do not follow the phone's text size.
+    func scaleChat() {
+        // Beyond this a line holds two or three words.
+        tellPage("scale", String(Double(min(UIFontMetrics.default.scaledValue(for: 100) / 100, 1.9))))
+    }
+
+    /// Takes the chat off the page, which also stops the answer it is giving.
+    func closeChat(_ id: String) {
+        toolHandlers[id] = nil
+        for (call, work) in toolCalls where call.hasPrefix(id + ":") { work.cancel() }
+        tellPage("closeChat")
     }
 
     /// Leaves a sign-in whose window is still open. The page has to know, or it would wait for the answer.
@@ -138,23 +166,31 @@ public final class AIConnectAssistant: NSObject, WritingAssistant {
         connection = .unknown
         signInWindow = nil
         pageLosses += 1
+        // Nobody is left to take their answers, or to stop them.
+        toolCalls.values.forEach { $0.cancel() }
         finishLoad(.failure(WritingError.failed("The AI page stopped")))
     }
 
     /// The result of a tool the page calls for a task.
-    func callTool(_ body: [String: Any]) throws(WritingError) -> String {
+    func callTool(_ body: [String: Any]) async throws(WritingError) -> String {
         guard let task = body["task"] as? String, let name = body["name"] as? String,
               let arguments = body["arguments"] as? String, let handler = toolHandlers[task] else {
             throw .failed("This task has ended")
         }
+        let work = Task { try await handler(name, try ToolArguments(json: arguments)) }
+        let call = body["call"] as? String ?? UUID().uuidString
+        toolCalls[call] = work
+        defer { toolCalls[call] = nil }
         do {
-            return try handler(name, try ToolArguments(json: arguments))
+            return try await work.value
         } catch let error as WritingError {
             throw error
         } catch {
             throw .failed(error.localizedDescription)
         }
     }
+
+    func stopTool(_ call: String) { toolCalls[call]?.cancel() }
 
     private func tellPage(_ function: String, _ argument: String = "") {
         webView.callAsyncJavaScript(
@@ -185,5 +221,7 @@ public final class AIConnectAssistant: NSObject, WritingAssistant {
             pageLoad = continuation
             webView.load(URLRequest(url: url))
         }
+        // WebKit calls a page finished before its modules have run.
+        _ = try await webView.callAsyncJavaScript("await import('/bridge.js');", contentWorld: .page)
     }
 }

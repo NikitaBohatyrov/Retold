@@ -46,8 +46,8 @@ struct AppContainer {
     /// Sample stories and a played AI. `-disconnected` leaves the real AI in place, which asks for an account.
     private static func mock() -> AppContainer {
         let repository = InMemoryRecordingRepository(SampleStories.recordings)
-        let aiConnect = makeAIConnect()
         let isPlayed = !ProcessInfo.processInfo.arguments.contains("-disconnected")
+        let aiConnect = isPlayed ? AIConnectAssistant.played() : makeAIConnect()
         return AppContainer(
             recordings: RecordingStore(repository: repository, process: ProcessRecordingUseCase(
                 repository: repository, transcriber: PlayedTranscriber(), digester: PlayedDigester()
