@@ -17,8 +17,11 @@ public struct WriteBookUseCase {
     /// The AI reads the outline and the new material, and decides whether each story continues an act, changes a
     /// passage or opens a new act. It works in one recording at a time, in the order given, so each one meets the book
     /// the last one left.
+    ///
+    /// `onDraft` gets the draft after each change, so the reader can watch the book being written.
     public func add(
-        _ recordings: [Recording], to book: Book, onProgress: (Recording) -> Void = { _ in }
+        _ recordings: [Recording], to book: Book, onProgress: (Recording) -> Void = { _ in },
+        onDraft: @escaping (Book) -> Void = { _ in }
     ) async throws -> Draft {
         var draft = book
         for recording in recordings {
@@ -34,7 +37,7 @@ public struct WriteBookUseCase {
             """
             draft = try await run(
                 ManuscriptEditor(book: draft, recordings: [recording]), tone: book.tone, prompt: prompt,
-                tools: ManuscriptTool.allCases
+                tools: ManuscriptTool.allCases, onDraft: onDraft
             )
             if !draft.recordingIDs.contains(recording.id) { draft.recordingIDs.append(recording.id) }
         }
@@ -43,7 +46,10 @@ public struct WriteBookUseCase {
 
     /// Each passage is rewritten from the words that were told, so a tone can change many times and drift from
     /// nothing.
-    public func retell(_ actID: Act.ID, of book: Book, in tone: Tone, recordings: [Recording]) async throws -> Draft {
+    public func retell(
+        _ actID: Act.ID, of book: Book, in tone: Tone, recordings: [Recording],
+        onDraft: @escaping (Book) -> Void = { _ in }
+    ) async throws -> Draft {
         guard let act = book.acts.first(where: { $0.id == actID }), !act.passages.isEmpty else {
             return Draft(book: book, changes: [])
         }
@@ -64,19 +70,23 @@ public struct WriteBookUseCase {
         \(told.joined(separator: "\n\n"))
         """
         let editor = ManuscriptEditor(book: book, recordings: recordings, readable: ids)
-        let draft = try await run(editor, tone: tone, prompt: prompt, tools: [.editPassage])
+        let draft = try await run(editor, tone: tone, prompt: prompt, tools: [.editPassage], onDraft: onDraft)
         return Draft(book: draft, changes: changes(from: book, to: draft))
     }
 
     private func run(
-        _ start: ManuscriptEditor, tone: Tone, prompt: String, tools: [ManuscriptTool]
+        _ start: ManuscriptEditor, tone: Tone, prompt: String, tools: [ManuscriptTool],
+        onDraft: @escaping (Book) -> Void
     ) async throws -> Book {
         var editor = start
         let task = WritingTask(
             system: Self.instructions(tone: tone), prompt: prompt, tools: tools.map(\.definition)
         )
         _ = try await assistant.run(task) { name, arguments in
-            try editor.perform(name, arguments)
+            let before = editor.draft
+            let result = try editor.perform(name, arguments)
+            if editor.draft != before { onDraft(editor.draft) }
+            return result
         }
         return editor.draft
     }

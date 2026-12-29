@@ -9,14 +9,14 @@ public nonisolated struct Paginator: Sendable {
         self.style = style
     }
 
-    /// In a spread, blanks keep the cover and the title page on the right, as in a bound book.
+    /// In a spread, the cover and the title page are on the right, as in a bound book.
     @concurrent
     public func pages(of book: Book, asSpread: Bool = false) async -> [BookPage] {
         layOut(book, asSpread: asSpread)
     }
 
     func layOut(_ book: Book, asSpread: Bool = false) -> [BookPage] {
-        var contents: [BookPage.Content] = asSpread ? [.blank, .cover, .blank, .title] : [.cover, .title]
+        var contents: [BookPage.Content] = asSpread ? [.outside, .cover, .blank, .title] : [.cover, .title]
         for act in book.acts where !act.passages.isEmpty {
             contents += pages(of: act)
         }
@@ -43,33 +43,26 @@ public nonisolated struct Paginator: Sendable {
         }
 
         for (index, passage) in act.passages.enumerated() {
-            var rest = Self.typeset(passage.text, opensChapter: index == 0)
-            while !rest.isEmpty {
+            let text = PassageText(passage.text, opensChapter: index == 0)
+            let typeset = TypesetPassage(text, style: style)
+            var start = 0
+            while start < typeset.lineCount {
                 if linesLeft < 2, !blocks.isEmpty { turnPage() }
-                let (part, used, remainder) = split(rest, after: linesLeft)
-                blocks.append(BookPage.Block(passageID: passage.id, text: part))
-                linesLeft -= used
-                rest = remainder
-                if !rest.isEmpty { turnPage() }
+                let range = start..<min(typeset.lineCount, start + linesLeft)
+                blocks.append(BookPage.Block(
+                    passageID: passage.id, text: typeset.text(of: range), passage: text, lines: range
+                ))
+                linesLeft -= range.count
+                start = range.upperBound
+                if start < typeset.lineCount { turnPage() }
             }
         }
         if !blocks.isEmpty { turnPage() }
         return pages
     }
 
-    /// Paragraphs open with an indent, except the first of a chapter.
-    static func typeset(_ text: String, opensChapter: Bool) -> String {
-        text.split(whereSeparator: \.isNewline)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-            .enumerated()
-            .map { index, paragraph in opensChapter && index == 0 ? paragraph : "\u{2003}" + paragraph }
-            .joined(separator: "\n")
-    }
-
-    /// One line stays free, so a line that SwiftUI breaks differently still fits on the page.
     private func lines(in height: CGFloat) -> Int {
-        max(2, Int(height / style.lineHeight) - 1)
+        max(2, Int(height / style.lineHeight))
     }
 
     private func headingHeight(_ title: String) -> CGFloat {
@@ -78,28 +71,5 @@ public nonisolated struct Paginator: Sendable {
             attributes: [.font: style.headingFont], context: nil
         )
         return style.headingTop + bounds.height + style.headingBottom
-    }
-
-    private func split(_ text: String, after limit: Int) -> (part: String, lines: Int, rest: String) {
-        let storage = NSTextStorage(string: text, attributes: [.font: style.font])
-        let layout = NSLayoutManager()
-        let container = NSTextContainer(size: CGSize(width: style.textWidth, height: .greatestFiniteMagnitude))
-        container.lineFragmentPadding = 0
-        layout.addTextContainer(container)
-        storage.addLayoutManager(layout)
-
-        var count = 0
-        var cut: Int?
-        layout.enumerateLineFragments(forGlyphRange: layout.glyphRange(for: container)) { _, _, _, glyphs, stop in
-            if count == limit {
-                cut = layout.characterIndexForGlyph(at: glyphs.location)
-                stop.pointee = true
-            } else {
-                count += 1
-            }
-        }
-        guard let cut else { return (text, count, "") }
-        let whole = text as NSString
-        return (whole.substring(to: cut).trimmingCharacters(in: .newlines), count, whole.substring(from: cut))
     }
 }

@@ -7,7 +7,7 @@ import SwiftUI
 /// It is artwork, so its text scales with the cover and not with the reader's text size.
 public struct CoverView: View {
     /// A5, the size the book prints at.
-    public static let aspectRatio = 148.0 / 210.0
+    public nonisolated static let aspectRatio = 148.0 / 210.0
 
     private let title: String
     private let author: String

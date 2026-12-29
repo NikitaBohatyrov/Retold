@@ -4,13 +4,17 @@ import Domain
 public nonisolated struct BookPage: Identifiable, Equatable, Sendable {
     public enum Content: Equatable, Sendable {
         case cover, title, blank
+        /// The table beside a closed book.
+        case outside
         case text(chapter: String?, blocks: [Block])
     }
 
-    /// The part of a passage that is on this page.
+    /// The lines of a passage that are on this page.
     public struct Block: Identifiable, Equatable, Sendable {
         public let passageID: Passage.ID
         public let text: String
+        let passage: PassageText
+        let lines: Range<Int>
 
         public var id: Passage.ID { passageID }
     }

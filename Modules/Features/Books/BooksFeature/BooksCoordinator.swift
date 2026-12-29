@@ -3,7 +3,7 @@ import Library
 import Navigation
 import SwiftUI
 
-/// The books flow: the shelf, a book, writing into it and reading it.
+/// The books flow: the shelf, and a book to read, write into and print.
 @Observable
 public final class BooksCoordinator {
     public struct Dependencies {
@@ -27,76 +27,106 @@ public final class BooksCoordinator {
     }
 
     let router = Router<BooksRoute>()
+    /// What the open book presents over itself.
+    let readerRouter = Router<BooksRoute>()
     @ObservationIgnored private let dependencies: Dependencies
+    @ObservationIgnored private let places = ReadingPlaces()
+    /// What opens once the screen on top has gone. Two screens cannot change places in one step.
+    @ObservationIgnored private var next: BooksRoute?
 
     public init(dependencies: Dependencies) {
         self.dependencies = dependencies
     }
 
     public func makeBook(from recordings: [Recording.ID]) {
-        router.reset(to: [])
         router.present(.newBook(recordings))
     }
 
     public func add(_ recordings: [Recording.ID], to book: Book.ID) {
-        router.reset(to: [.book(book)])
-        router.present(.writing(.add(recordings, to: book)))
+        router.presentFullScreen(.writing(.add(recordings, to: book)))
     }
 
-    func root() -> some View {
+    func showNext() {
+        guard let next else { return }
+        self.next = nil
+        router.presentFullScreen(next)
+    }
+
+    func root(covers: Namespace.ID) -> some View {
         ShelfView(
-            store: dependencies.books, onOpen: { [weak self] in self?.router.push(.book($0)) },
-            onNew: { [weak self] in self?.router.present(.newBook([])) }
+            store: dependencies.books, covers: covers,
+            onOpen: { [weak self] in self?.router.presentFullScreen(.reader($0)) },
+            onEditDetails: { [weak self] in self?.router.present(.details($0)) },
+            onNew: { [weak self] in self?.makeBook(from: []) }
         )
     }
 
     @ViewBuilder
-    func view(for route: BooksRoute) -> some View {
+    func view(for route: BooksRoute, covers: Namespace.ID) -> some View {
         switch route {
-        case .book(let id):
-            BookView(viewModel: BookViewModel(
-                id: id, books: dependencies.books, recordings: dependencies.recordings,
-                outputs: .init(
-                    onRead: { [weak self] in self?.router.presentFullScreen(.reader(id)) },
-                    onEditDetails: { [weak self] in self?.router.present(.details(id)) },
-                    onWrite: { [weak self] in self?.router.present(.writing($0)) },
-                    onDeleted: { [weak self] in self?.router.pop() }
-                )
-            ))
         case .newBook(let recordings): details(of: nil, recordings: recordings)
         case .details(let id): details(of: id, recordings: [])
-        case .writing(let job):
-            NavigationStack {
-                WritingView(
-                    viewModel: WritingViewModel(
-                        job: job, books: dependencies.books, recordings: dependencies.recordings,
-                        write: dependencies.write, onDone: { [weak self] in self?.router.dismiss() }
-                    ),
-                    connectAI: dependencies.connectAI
+        case .writing(let job): writing(job)
+        case .reader(let id): reader(id).navigationTransition(.zoom(sourceID: id, in: covers))
+        case .printing(let id):
+            if let book = dependencies.books[id] {
+                PrintPreview(
+                    book: book, photo: dependencies.books.photos[id], place: places[id],
+                    onClose: { [weak self] in self?.dismissTop() }
                 )
             }
-        case .reader(let id):
-            ReaderView(viewModel: ReaderViewModel(
-                id: id, books: dependencies.books, recordings: dependencies.recordings, player: dependencies.player,
-                onClose: { [weak self] in self?.router.dismiss() }
-            ))
         }
+    }
+
+    private func reader(_ id: Book.ID) -> some View {
+        ReaderView(viewModel: ReaderViewModel(
+            id: id, books: dependencies.books, recordings: dependencies.recordings, player: dependencies.player,
+            places: places,
+            outputs: .init(
+                onEditDetails: { [weak self] in self?.readerRouter.present(.details(id)) },
+                onWrite: { [weak self] in self?.readerRouter.presentFullScreen(.writing($0)) },
+                onPrint: { [weak self] in self?.readerRouter.presentFullScreen(.printing(id)) },
+                onClose: { [weak self] in self?.router.dismiss() }
+            )
+        ))
+    }
+
+    private func writing(_ job: WritingJob) -> some View {
+        WritingView(
+            viewModel: WritingViewModel(
+                job: job, books: dependencies.books, recordings: dependencies.recordings, write: dependencies.write,
+                onDone: { [weak self] in self?.written(job.bookID, changed: $0) }
+            ),
+            connectAI: dependencies.connectAI
+        )
+    }
+
+    /// Opens the book at what was written, unless it is open already.
+    private func written(_ book: Book.ID, changed: Passage.ID?) {
+        if let changed {
+            places[book] = changed
+            if router.cover != .reader(book) { next = .reader(book) }
+        }
+        dismissTop()
     }
 
     private func details(of id: Book.ID?, recordings: [Recording.ID]) -> some View {
         NavigationStack {
             BookDetailsView(viewModel: BookDetailsViewModel(
                 id: id, recordingCount: recordings.count, books: dependencies.books,
-                onCancel: { [weak self] in self?.router.dismiss() },
-                onSaved: { [weak self] book in self?.saved(book, isNew: id == nil, recordings: recordings) }
+                onCancel: { [weak self] in self?.dismissTop() },
+                onSaved: { [weak self] book in
+                    if id == nil {
+                        self?.next = recordings.isEmpty ? .reader(book) : .writing(.add(recordings, to: book))
+                    }
+                    self?.dismissTop()
+                }
             ))
         }
     }
 
-    private func saved(_ book: Book.ID, isNew: Bool, recordings: [Recording.ID]) {
-        router.dismiss()
-        guard isNew else { return }
-        router.push(.book(book))
-        if !recordings.isEmpty { router.present(.writing(.add(recordings, to: book))) }
+    private func dismissTop() {
+        let isOverReader = readerRouter.sheet != nil || readerRouter.cover != nil
+        (isOverReader ? readerRouter : router).dismiss()
     }
 }

@@ -14,3 +14,14 @@ public enum BookChange: Identifiable, Hashable, Sendable {
         }
     }
 }
+
+public extension BookChange {
+    /// The passage that is new or different, or nil for a new act.
+    var passageID: Passage.ID? {
+        switch self {
+        case .newAct: nil
+        case .added(let passage, _): passage.id
+        case .edited(_, let after, _): after.id
+        }
+    }
+}

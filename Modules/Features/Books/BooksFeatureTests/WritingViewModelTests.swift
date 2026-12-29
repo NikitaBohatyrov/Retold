@@ -13,11 +13,10 @@ struct WritingViewModelTests {
 
         await viewModel.run()
 
-        guard case .review(let changes) = viewModel.state else {
-            Issue.record("Expected changes, got \(viewModel.state)")
-            return
-        }
-        #expect(changes.count == 3)
+        #expect(viewModel.state == .review)
+        #expect(viewModel.changes.count == 3)
+        #expect(viewModel.marks.contains(try #require(viewModel.place)))
+        #expect(viewModel.book?.acts.count == 3)
         #expect(books["b-harbour"]?.acts.count == 2)
         await viewModel.keep()
         #expect(books["b-harbour"]?.acts.map(\.title).last == "The boat with no name")
@@ -55,7 +54,7 @@ struct WritingViewModelTests {
         try await books.load()
         return WritingViewModel(
             job: .add(["r-boat"], to: "b-harbour"), books: books, recordings: recordings,
-            write: WriteBookUseCase(assistant: assistant), onDone: {}
+            write: WriteBookUseCase(assistant: assistant), onDone: { _ in }
         )
     }
 }

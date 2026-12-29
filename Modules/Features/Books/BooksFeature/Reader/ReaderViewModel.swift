@@ -6,44 +6,62 @@ import UIKit
 
 @Observable
 final class ReaderViewModel {
-    private(set) var pages: [BookPage] = []
-    private(set) var style: PageStyle?
-    private(set) var isSpread = false
-    /// Counts the layouts.
-    private(set) var layoutID = 0
-    /// The page in view, or the left one of a spread.
-    var current = 0
-
-    let book: Book
-    let photo: UIImage?
-    @ObservationIgnored private let recordings: RecordingStore
-    @ObservationIgnored private let player: any VoicePlayer
-    @ObservationIgnored private let onClose: () -> Void
-
-    init(
-        id: Book.ID, books: BookStore, recordings: RecordingStore, player: any VoicePlayer,
-        onClose: @escaping () -> Void
-    ) {
-        book = books[id] ?? Book(title: "")
-        photo = books.photos[id].flatMap(UIImage.init(data:))
-        self.recordings = recordings
-        self.player = player
-        self.onClose = onClose
+    struct Outputs {
+        var onEditDetails: () -> Void
+        var onWrite: (WritingJob) -> Void
+        var onPrint: () -> Void
+        var onClose: () -> Void
     }
 
-    var playing: Passage.ID? { player.playing }
+    /// Goes false to close the cover. The screen leaves once it is shut.
+    private(set) var isOpen = true
 
-    /// Lays the book out again for a new page size, and stays at the passage that was open.
-    func layOut(style: PageStyle, isSpread: Bool) async {
-        guard style != self.style || isSpread != self.isSpread else { return }
-        let laidOut = await Paginator(style: style).pages(of: book, asSpread: isSpread)
-        guard !Task.isCancelled else { return }
-        let place = place(in: laidOut, isSpread: isSpread)
-        self.style = style
-        self.isSpread = isSpread
-        pages = laidOut
-        current = place
-        layoutID += 1
+    @ObservationIgnored private let id: Book.ID
+    @ObservationIgnored private let books: BookStore
+    @ObservationIgnored private let recordings: RecordingStore
+    @ObservationIgnored private let player: any VoicePlayer
+    @ObservationIgnored private let places: ReadingPlaces
+    @ObservationIgnored private let outputs: Outputs
+
+    init(
+        id: Book.ID, books: BookStore, recordings: RecordingStore, player: any VoicePlayer, places: ReadingPlaces,
+        outputs: Outputs
+    ) {
+        self.id = id
+        self.books = books
+        self.recordings = recordings
+        self.player = player
+        self.places = places
+        self.outputs = outputs
+    }
+
+    var book: Book? { books[id] }
+    var photo: UIImage? { photoData.flatMap(UIImage.init(data:)) }
+    var photoData: Data? { books.photos[id] }
+
+    /// The passage in view, which is where the book opens next time.
+    var place: Passage.ID? {
+        get { places[id] }
+        set { places[id] = newValue }
+    }
+
+    var chapters: [Act] { book?.acts.filter { !$0.passages.isEmpty } ?? [] }
+
+    /// The chapter the page in view belongs to.
+    var chapter: Act? {
+        chapters.first { act in act.passages.contains { $0.id == place } } ?? chapters.first
+    }
+
+    /// Recordings with words that this book has not used yet.
+    var unusedRecordings: [Recording] {
+        let used = Set(book?.recordingIDs ?? [])
+        return recordings.recordings.filter { !used.contains($0.id) && !$0.transcript.isEmpty }
+    }
+
+    func voice() -> BookPageView.Voice {
+        .init(playing: player.playing, canPlay: canPlay) { id in
+            Task { await self.toggle(id) }
+        }
     }
 
     func canPlay(_ id: Passage.ID) -> Bool {
@@ -59,19 +77,30 @@ final class ReaderViewModel {
         try? player.play(id, from: url, start: source.start, end: source.end)
     }
 
+    func turn(to chapter: Act) { place = chapter.passages.first?.id }
+
+    func add(_ recording: Recording.ID) {
+        player.stop()
+        outputs.onWrite(.add([recording], to: id))
+    }
+
+    func retell(in tone: Tone) {
+        guard let chapter else { return }
+        player.stop()
+        outputs.onWrite(.retell(chapter.id, of: id, in: tone))
+    }
+
+    func editDetails() { outputs.onEditDetails() }
+    func print() { outputs.onPrint() }
+
     func close() {
         player.stop()
-        onClose()
+        isOpen = false
     }
+
+    func closed() { outputs.onClose() }
 
     private func source(of id: Passage.ID) -> Passage.Source? {
-        book.passages.first { $0.id == id }?.source
-    }
-
-    private func place(in laidOut: [BookPage], isSpread: Bool) -> Int {
-        let open = pages.indices.contains(current) ? pages[current...].prefix(self.isSpread ? 2 : 1) : []
-        let passage = open.flatMap(\.passageIDs).first
-        let index = passage.flatMap { id in laidOut.firstIndex { $0.passageIDs.contains(id) } } ?? 0
-        return isSpread ? index - index % 2 : index
+        book?.passages.first { $0.id == id }?.source
     }
 }

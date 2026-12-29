@@ -22,15 +22,15 @@ struct PageCurl<Page: View>: UIViewControllerRepresentable {
         controller.delegate = context.coordinator
         // A tap plays a passage, so only a swipe turns the page.
         controller.gestureRecognizers.filter { $0 is UITapGestureRecognizer }.forEach { $0.isEnabled = false }
-        let first = isSpread ? [current, current + 1] : [current]
-        controller.setViewControllers(
-            first.filter { $0 < pageCount }.map(context.coordinator.controller), direction: .forward, animated: false
-        )
+        context.coordinator.show(current, in: controller, animated: false)
         return controller
     }
 
     func updateUIViewController(_ controller: UIPageViewController, context: Context) {
         context.coordinator.parent = self
+        if context.coordinator.shown != current {
+            context.coordinator.show(current, in: controller, animated: true)
+        }
     }
 
     final class PageHost: UIHostingController<Page> {
@@ -48,6 +48,8 @@ struct PageCurl<Page: View>: UIViewControllerRepresentable {
 
     final class Coordinator: NSObject, UIPageViewControllerDataSource, UIPageViewControllerDelegate {
         var parent: PageCurl
+        /// The page the controller has in view, or the left one of a spread.
+        private(set) var shown = 0
 
         init(_ parent: PageCurl) {
             self.parent = parent
@@ -55,6 +57,15 @@ struct PageCurl<Page: View>: UIViewControllerRepresentable {
 
         func controller(at index: Int) -> UIViewController {
             PageHost(index: index, page: parent.page(index))
+        }
+
+        func show(_ index: Int, in controller: UIPageViewController, animated: Bool) {
+            let direction: UIPageViewController.NavigationDirection = index < shown ? .reverse : .forward
+            shown = index
+            let indices = parent.isSpread ? [index, index + 1] : [index]
+            controller.setViewControllers(
+                indices.filter { $0 < parent.pageCount }.map(self.controller), direction: direction, animated: animated
+            )
         }
 
         func pageViewController(
@@ -74,6 +85,7 @@ struct PageCurl<Page: View>: UIViewControllerRepresentable {
             previousViewControllers: [UIViewController], transitionCompleted completed: Bool
         ) {
             guard completed, let page = controller.viewControllers?.first as? PageHost else { return }
+            shown = page.index
             parent.current = page.index
         }
 

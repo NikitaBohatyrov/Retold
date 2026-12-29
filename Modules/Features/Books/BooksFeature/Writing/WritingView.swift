@@ -2,7 +2,7 @@ import DesignSystem
 import Domain
 import SwiftUI
 
-/// The writing as it happens, then every change for the reader to keep or discard.
+/// The book while it is written: the pages fill in as the AI works, and stay a draft until the reader keeps them.
 struct WritingView: View {
     @State private var viewModel: WritingViewModel
     private let connectAI: (_ onDone: @escaping () -> Void) -> AnyView
@@ -14,10 +14,7 @@ struct WritingView: View {
 
     var body: some View {
         content
-            .navigationTitle("Your book")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { toolbar }
-            .interactiveDismissDisabled()
+            .statusBarHidden()
             .task(id: viewModel.attempt) { await viewModel.run() }
             .sheet(isPresented: $viewModel.isConnecting) {
                 NavigationStack { connectAI(viewModel.retry) }
@@ -26,21 +23,15 @@ struct WritingView: View {
 
     @ViewBuilder private var content: some View {
         switch viewModel.state {
-        case .writing(let step):
-            VStack(spacing: Spacing.m) {
-                ProgressView().controlSize(.large)
-                Text(step).font(.system(.title3, design: .serif)).multilineTextAlignment(.center)
-                Text("This can take a minute. Nothing changes until you say so.").font(.subheadline)
-                    .foregroundStyle(.secondary).multilineTextAlignment(.center)
-            }
-            .padding(Spacing.l)
-        case .review(let changes):
-            List(changes) { ChangeRow(change: $0) }.listStyle(.plain)
+        case .writing, .review: pages
         case .unchanged:
-            ContentUnavailableView(
-                "Nothing to change", systemImage: "book.closed",
-                description: Text("These stories are already in the book, or there was nothing in them to tell.")
-            )
+            ContentUnavailableView {
+                Label("Nothing to change", systemImage: "book.closed")
+            } description: {
+                Text("These stories are already in the book, or there was nothing in them to tell.")
+            } actions: {
+                Button("Close", action: viewModel.close).buttonStyle(.glass)
+            }
         case .failed(let message, let needsAccount):
             ContentUnavailableView {
                 Label(needsAccount ? "Connect your AI" : "Not written yet", systemImage: "sparkles")
@@ -52,16 +43,40 @@ struct WritingView: View {
                 } else {
                     Button("Try again", action: viewModel.retry).buttonStyle(.glassProminent)
                 }
+                Button("Close", action: viewModel.close).buttonStyle(.glass)
             }
         }
     }
 
-    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        if case .review = viewModel.state {
-            ToolbarItem(placement: .cancellationAction) { Button("Discard", action: viewModel.close) }
-            ToolbarItem(placement: .confirmationAction) { Button("Keep") { Task { await viewModel.keep() } } }
+    @ViewBuilder private var pages: some View {
+        if let book = viewModel.book {
+            PagedBook(book: book, photo: viewModel.photo, marks: viewModel.marks, place: $viewModel.place)
+                .safeAreaInset(edge: .bottom) { bar.padding(.horizontal, Spacing.m).padding(.bottom, Spacing.xs) }
+        }
+    }
+
+    @ViewBuilder private var bar: some View {
+        if case .writing(let step) = viewModel.state {
+            HStack(spacing: Spacing.s) {
+                ProgressView()
+                Text(step).font(.system(.callout, design: .serif)).lineLimit(2)
+                Spacer(minLength: 0)
+                Button("Stop", action: viewModel.close)
+            }
+            .padding(.horizontal, Spacing.m).padding(.vertical, Spacing.s)
+            .glassEffect()
+            .frame(maxWidth: 520)
         } else {
-            ToolbarItem(placement: .cancellationAction) { Button("Close", action: viewModel.close) }
+            GlassEffectContainer(spacing: Spacing.s) {
+                HStack(spacing: Spacing.s) {
+                    Button("Discard", action: viewModel.close).buttonStyle(.glass)
+                    if viewModel.canCompare {
+                        Toggle("Before", isOn: $viewModel.showsBefore).toggleStyle(.button).buttonStyle(.glass)
+                    }
+                    Button("Keep") { Task { await viewModel.keep() } }.buttonStyle(.glassProminent)
+                }
+                .controlSize(.large)
+            }
         }
     }
 }

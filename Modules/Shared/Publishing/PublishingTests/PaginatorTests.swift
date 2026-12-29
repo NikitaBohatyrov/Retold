@@ -1,3 +1,4 @@
+import CoreGraphics
 import Domain
 import PreviewSupport
 import Testing
@@ -11,7 +12,9 @@ struct PaginatorTests {
         let pages = Paginator(style: .print).layOut(book)
 
         let printed = pages.flatMap(Self.blocks).map(\.text).joined(separator: " ").split(whereSeparator: \.isWhitespace)
+            .joined()
         let written = book.passages.map(\.text).joined(separator: " ").split(whereSeparator: \.isWhitespace)
+            .joined()
         #expect(printed == written)
         #expect(pages.count > 6)
     }
@@ -27,6 +30,7 @@ struct PaginatorTests {
     @Test func aSpreadHasTheCoverOnTheRightAndAnEvenCount() {
         let pages = Paginator(style: .print).layOut(.fixture, asSpread: true)
 
+        #expect(pages[0].content == .outside)
         #expect(pages[1].content == .cover)
         #expect(pages[3].content == .title)
         #expect(pages.count.isMultiple(of: 2))
@@ -37,6 +41,17 @@ struct PaginatorTests {
         book.acts.append(Act(title: "Later"))
 
         #expect(Paginator(style: .print).layOut(book).compactMap(Self.chapter).count == 2)
+    }
+
+    @Test func aLongPassageFillsThePageToItsLastLine() throws {
+        var book = Book.fixture
+        book.acts[0].passages[0].text = Array(repeating: "a long evening by the harbour", count: 400).joined(separator: " ")
+
+        let pages = Paginator(style: .print).layOut(book)
+
+        let full = try #require(pages.first { Self.chapter($0) == nil && !Self.blocks($0).isEmpty })
+        let used = CGFloat(Self.blocks(full).reduce(0) { $0 + $1.lines.count }) * PageStyle.print.lineHeight
+        #expect(PageStyle.print.textHeight - used < PageStyle.print.lineHeight)
     }
 
     private static func blocks(_ page: BookPage) -> [BookPage.Block] {

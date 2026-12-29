@@ -25,28 +25,40 @@ public struct BookPageView: View {
     private let book: Book
     private let photo: UIImage?
     private let style: PageStyle
+    private let marks: Set<Passage.ID>
     private let voice: Voice?
 
-    public init(page: BookPage, book: Book, photo: UIImage?, style: PageStyle, voice: Voice? = nil) {
+    /// `marks` are passages to highlight, such as the ones a draft changed.
+    public init(
+        page: BookPage, book: Book, photo: UIImage?, style: PageStyle, marks: Set<Passage.ID> = [], voice: Voice? = nil
+    ) {
         self.page = page
         self.book = book
         self.photo = photo
         self.style = style
+        self.marks = marks
         self.voice = voice
     }
 
     public var body: some View {
         content
             .frame(width: style.size.width, height: style.size.height)
-            .background(paper)
-            .foregroundStyle(style.isPrint ? .black : Color.ink)
+            .background(isOnTable ? Color(.systemBackground) : paper)
+            .foregroundStyle(ink)
+    }
+
+    private var ink: Color { style.isPrint ? .black : .ink }
+
+    /// On screen the closed book lies on the table. In print the cover is the whole page.
+    private var isOnTable: Bool {
+        page.content == .outside || (page.content == .cover && !style.isPrint)
     }
 
     private var paper: Color { style.isPrint ? .white : .page }
 
     @ViewBuilder private var content: some View {
         switch page.content {
-        case .blank: paper
+        case .blank, .outside: Color.clear
         case .cover: cover
         case .title: titlePage
         case .text(let chapter, let blocks): text(chapter, blocks)
@@ -58,7 +70,8 @@ public struct BookPageView: View {
         if style.isPrint {
             view
         } else {
-            view.clipShape(.rect(cornerRadius: 4)).shadow(color: .black.opacity(0.3), radius: 14, y: 8).padding(36)
+            view.clipShape(.rect(cornerRadius: 4)).shadow(color: .black.opacity(0.3), radius: 14, y: 8)
+                .frame(width: ClosedBook.width(in: style.size))
         }
     }
 
@@ -72,12 +85,12 @@ public struct BookPageView: View {
     }
 
     private func text(_ chapter: String?, _ blocks: [BookPage.Block]) -> some View {
-        VStack(alignment: .leading, spacing: style.lineSpacing) {
+        VStack(alignment: .leading, spacing: 0) {
             if let chapter {
                 Text(chapter).font(Font(style.headingFont)).accessibilityAddTraits(.isHeader)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, style.headingTop)
-                    .padding(.bottom, style.headingBottom - style.lineSpacing)
+                    .padding(.bottom, style.headingBottom)
             }
             ForEach(blocks) { passage($0) }
         }
@@ -96,9 +109,11 @@ public struct BookPageView: View {
     }
 
     @ViewBuilder private func passage(_ block: BookPage.Block) -> some View {
-        let text = Text(block.text).font(Font(style.font)).lineSpacing(style.lineSpacing)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        let text = PassageCanvas(block: block, style: style, ink: ink).background {
+            if marks.contains(block.passageID) {
+                RoundedRectangle(cornerRadius: 6).fill(Color.thread.opacity(0.16)).padding(.horizontal, -8)
+            }
+        }
         if let voice, voice.canPlay(block.passageID) {
             let isPlaying = voice.playing == block.passageID
             Button { voice.onTap(block.passageID) } label: {
