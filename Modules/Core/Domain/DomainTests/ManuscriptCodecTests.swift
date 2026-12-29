@@ -25,6 +25,45 @@ struct ManuscriptCodecTests {
         #expect(read == book)
     }
 
+    @Test(arguments: ["<!--", "<\\!--", "<\\\\!-- and <!--", "a < b"])
+    func aCommentThatWasEscapedBeforeIsNotUnescapedTwice(text: String) throws {
+        var book = Book.fixture
+        book.acts[0].passages[0].text = text
+
+        #expect(try ManuscriptCodec.book(from: ManuscriptCodec.markdown(book)) == book)
+    }
+
+    @Test func aNewBookIsTheSameAfterItWasReadBack() throws {
+        let book = Book(title: "New")
+
+        #expect(try ManuscriptCodec.book(from: ManuscriptCodec.markdown(book)) == book)
+    }
+
+    @Test func aPassageToldTwiceKeepsBothTellings() throws {
+        var book = Book.fixture
+        book.acts[0].passages[0].sources.append(.init(recordingID: "r-two", start: 10, end: 80))
+
+        let markdown = ManuscriptCodec.markdown(book)
+
+        #expect(markdown.contains("<!-- p:p-one rec:r-one,r-two t:04:12-05:30,00:10-01:20 when:2003-summer -->"))
+        #expect(try ManuscriptCodec.book(from: markdown) == book)
+    }
+
+    @Test func aDamagedMetadataLineLosesOnlyWhatIsDamaged() throws {
+        let markdown = """
+        <!-- book:b-one : -->
+        # My Life
+
+        <!-- p:p-one rec:r-one,r-two t:999999999999999999:00-05:30,00:10-01:20 -->
+        The workshop.
+        """
+
+        let passage = try #require(try ManuscriptCodec.book(from: markdown).passages.first)
+
+        #expect(passage.sources == [.init(recordingID: "r-two", start: 10, end: 80)])
+        #expect(passage.text == "The workshop.")
+    }
+
     @Test func textThatIsNotAManuscriptIsRefused() {
         #expect(throws: ManuscriptError.notAManuscript) { try ManuscriptCodec.book(from: "# Hello") }
     }
@@ -35,7 +74,7 @@ struct ManuscriptCodecTests {
         #expect(Timecode.text(seconds) == text)
     }
 
-    @Test(arguments: ["4", "04:75", "a:10", "-1:20", ""])
+    @Test(arguments: ["4", "04:75", "a:10", "-1:20", "", "999999999999999999:00", "9223372036854775807:59:59"])
     func badTimecodesAreRefused(text: String) {
         #expect(Timecode.seconds(text) == nil)
     }

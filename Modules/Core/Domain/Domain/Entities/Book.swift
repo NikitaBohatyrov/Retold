@@ -20,7 +20,8 @@ public struct Book: Identifiable, Hashable, Sendable {
         self.author = author
         self.tone = tone
         self.cover = cover
-        self.createdAt = createdAt
+        // To the second, as the manuscript writes it, so that a book is the same after it was read back.
+        self.createdAt = Date(timeIntervalSince1970: createdAt.timeIntervalSince1970.rounded(.down))
         self.recordingIDs = recordingIDs
         self.acts = acts
     }

@@ -28,6 +28,14 @@ extension Error {
             String(localized: "Your AI account has no credit left. Add some, or connect another account.")
         case WritingError.failed(let reason):
             String(localized: "The writing stopped: \(reason)")
+        case WritingError.busy:
+            String(localized: "Your AI account has reached its limit for now, or its provider is busy. Wait a little.")
+        case WritingError.offline:
+            String(localized: "Your AI can't be reached. Check that this phone is online.")
+        case WritingError.unfinished:
+            String(localized: "This was more than your AI could write in one go.")
+        case WritingError.stopped:
+            String(localized: "You stopped the writing.")
         default:
             localizedDescription
         }

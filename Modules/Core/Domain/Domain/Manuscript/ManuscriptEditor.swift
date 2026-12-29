@@ -8,6 +8,8 @@ struct ManuscriptEditor {
     private let recordings: [Recording.ID: Recording]
     /// The passages the AI has read in full. It may edit only these, never one it knows from the outline alone.
     private var readable: Set<Passage.ID>
+    /// The passages it has rewritten.
+    private(set) var edited: Set<Passage.ID> = []
 
     init(book: Book, recordings: [Recording], readable: Set<Passage.ID> = []) {
         draft = book
@@ -74,7 +76,7 @@ struct ManuscriptEditor {
             throw WritingError.badArguments("No act has the id \(actID).")
         }
         let passage = Passage(
-            source: try source(arguments), when: arguments.optionalText("when"), text: try arguments.text("text")
+            source: try source(arguments), when: try when(arguments), text: try arguments.text("text")
         )
         var index = draft.acts[actIndex].passages.endIndex
         if let after = arguments.optionalText("after") {
@@ -97,11 +99,28 @@ struct ManuscriptEditor {
         guard readable.contains(id) else {
             throw WritingError.badArguments("Read passage \(id) with read_passages before you edit it.")
         }
-        draft.acts[act].passages[passage].text = try arguments.text("text")
-        if let when = arguments.optionalText("when") {
-            draft.acts[act].passages[passage].when = when
+        var changed = draft.acts[act].passages[passage]
+        changed.text = try arguments.text("text")
+        changed.when = try when(arguments) ?? changed.when
+        // The recording a new fact comes from joins the ones before it. A later retelling reads the words of them all.
+        if arguments.optionalText("recording") != nil {
+            let source = try source(arguments)
+            if !changed.sources.contains(source) { changed.sources.append(source) }
         }
+        draft.acts[act].passages[passage] = changed
+        edited.insert(id)
         return "Edited passage \(id)."
+    }
+
+    /// The manuscript keeps a date as one word, so any other form would come back changed when the book is read again.
+    private func when(_ arguments: ToolArguments) throws -> String? {
+        guard let when = arguments.optionalText("when") else { return nil }
+        guard when.wholeMatch(of: /\d{4}(-(0[1-9]|1[0-2]|spring|summer|autumn|winter))?/) != nil else {
+            throw WritingError.badArguments(
+                "when must look like 2003, 2003-07 or 2003-summer. Leave it out if the time was not told that exactly."
+            )
+        }
+        return when
     }
 
     private func source(_ arguments: ToolArguments) throws -> Passage.Source {

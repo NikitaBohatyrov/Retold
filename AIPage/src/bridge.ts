@@ -62,16 +62,30 @@ function nativeTools(taskID: string, definitions: ToolDefinition[]): ToolSource 
   };
 }
 
-async function run(task: Task) {
-  const state = answeringState(await client.settledState());
-  if (!state) {
-    return { ok: false, code: 'not_connected', message: 'No AI account is connected' };
+// How long a task waits for the account to be known. A sign in that is trading its code takes a moment and is worth
+// waiting for. One whose window the reader has left would take ten minutes to expire.
+const SETTLE_MS = 15_000;
+
+async function settled(signal: AbortSignal): Promise<ConnectionState> {
+  try {
+    return await client.settledState(AbortSignal.any([signal, AbortSignal.timeout(SETTLE_MS)]));
+  } catch {
+    signal.throwIfAborted();
+    return client.state;
   }
+}
+
+async function run(task: Task) {
+  // Registered before anything is awaited, so that a Stop finds it from the first moment.
   const controller = new AbortController();
   running.set(task.id, controller);
   let text = '';
   try {
-    await runConversation({
+    const state = answeringState(await settled(controller.signal));
+    if (!state) {
+      return { ok: false, code: 'not_connected', message: 'No AI account is connected' };
+    }
+    const added = await runConversation({
       session: state.session,
       messages: [{ role: 'system', content: task.system }, { role: 'user', content: task.prompt }],
       tools: task.tools.length ? nativeTools(task.id, task.tools) : undefined,
@@ -81,7 +95,9 @@ async function run(task: Task) {
       onText: (delta: string) => { text += delta; },
       onToolCall: () => { text = ''; },
     });
-    return { ok: true, text };
+    // The SDK offers no tools in the last step a task has, so an answer given there may leave work undone.
+    const steps = added.filter((message) => message.role === 'assistant').length;
+    return { ok: true, text, finished: !task.tools.length || steps < task.maxSteps };
   } catch (error) {
     return {
       ok: false,
@@ -139,6 +155,7 @@ client.subscribe(changed);
 window.retold = {
   run,
   cancel: (id: string) => running.get(id)?.abort(),
+  cancelSignIn: () => client.cancelSignIn(),
   state: async () => summary(await client.settledState()),
 };
 changed(client.state);

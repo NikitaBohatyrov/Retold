@@ -44,3 +44,5 @@ The app target holds the composition root (`AppContainer`), `AppCoordinator`, `R
 | 2026-12-29 | One package, many targets | The compiler holds the boundaries, with one manifest to read |
 | 2026-12-29 | AI Connect's tests stay in the app's test target | A web view needs a running app |
 | 2026-12-29 | Books are Markdown files, not a database | The same text is what the AI reads and edits |
+| 2026-12-30 | The AI account's private key stays in the web view's storage | AI Connect keeps it there and its store holds text, so a Keychain copy would still reach the page. iOS keeps the storage inside the app and locked with the phone. Only our own page can load, and only that page can call Swift |
+| 2026-12-30 | Writing that stops early gives back a draft of what is done | Every step is paid for from the reader's own plan. They keep the finished part and continue with the rest |

@@ -15,6 +15,13 @@ public enum BookChange: Identifiable, Hashable, Sendable {
     }
 }
 
+public extension Book {
+    /// What this version of the book changes in an older one, in book order.
+    func changes(since old: Book) -> [BookChange] {
+        ManuscriptEditor(comparing: old, with: self).changes
+    }
+}
+
 public extension BookChange {
     /// The passage that is new or different, or nil for a new act.
     var passageID: Passage.ID? {

@@ -2,6 +2,8 @@ import Domain
 import Foundation
 import Network
 import Observation
+import OSLog
+import UIKit
 import WebKit
 
 /// Writes with the reader's own AI account, through TensorPass's AI Connect SDK.
@@ -11,25 +13,34 @@ import WebKit
 /// back here.
 @Observable
 public final class AIConnectAssistant: NSObject, WritingAssistant {
-    public private(set) var connection = AIConnection.unknown
+    public internal(set) var connection = AIConnection.unknown
     /// The provider's sign-in window, shown over the page while it is open.
-    private(set) var signInWindow: WKWebView?
+    var signInWindow: WKWebView?
+    /// Counts the times iOS ended the page's process, so that a screen showing the page can load it again.
+    private(set) var pageLosses = 0
 
     @ObservationIgnored let webView: WKWebView
+    @ObservationIgnored private(set) var listener: NWListener?
     @ObservationIgnored private let files: () throws -> [String: LoopbackServer.File]
-    @ObservationIgnored private var listener: NWListener?
     @ObservationIgnored private var starting: Task<Void, any Error>?
     @ObservationIgnored private var pageLoad: CheckedContinuation<Void, any Error>?
     @ObservationIgnored private var toolHandlers: [String: ToolHandler] = [:]
+    @ObservationIgnored private let log = Logger(subsystem: "com.retold.app", category: "ai")
 
     /// `siteKey` is the TensorPass key that lets readers use a TensorPass plan. Without it they can connect OpenRouter.
     public convenience init(siteKey: String?) {
-        self.init(files: { try AIPageFiles.bundled(siteKey: siteKey) })
+        self.init(files: { try AIPageFiles.bundled(siteKey: siteKey) }, dataStore: .default())
     }
 
-    init(files: @escaping () throws -> [String: LoopbackServer.File], userScripts: [WKUserScript] = []) {
+    /// The page keeps the sign-in in `dataStore`. Unless told otherwise that is one of its own, gone with this object,
+    /// so that tests never touch the account of whoever runs them.
+    init(
+        files: @escaping () throws -> [String: LoopbackServer.File], userScripts: [WKUserScript] = [],
+        dataStore: WKWebsiteDataStore = .nonPersistent()
+    ) {
         self.files = files
         let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = dataStore
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
         userScripts.forEach(configuration.userContentController.addUserScript)
         webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 600), configuration: configuration)
@@ -41,6 +52,10 @@ public final class AIConnectAssistant: NSObject, WritingAssistant {
         webView.uiDelegate = self
         webView.isOpaque = false
         webView.backgroundColor = .clear
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(cameToForeground), name: UIApplication.willEnterForegroundNotification,
+            object: nil
+        )
     }
 
     /// The network stack keeps a running listener alive, so its port would stay taken after this object is gone.
@@ -48,8 +63,9 @@ public final class AIConnectAssistant: NSObject, WritingAssistant {
         listener?.cancel()
     }
 
-    /// Loads the page once. Later calls wait for the same load, and a failed load can be tried again.
-    func start() async throws {
+    /// Loads the page once, which is what finds an account that was connected before; `connection` then tells. Later
+    /// calls wait for the same load, and a failed load can be tried again.
+    public func start() async throws {
         if let starting {
             return try await starting.value
         }
@@ -65,135 +81,103 @@ public final class AIConnectAssistant: NSObject, WritingAssistant {
 
     public func run(_ task: WritingTask, onTool: @escaping ToolHandler) async throws -> String {
         try await start()
+        // From here to the call nothing waits, so a Stop comes either before the page knows the task or after.
+        try Task.checkCancellation()
         let id = task.id.uuidString
         toolHandlers[id] = onTool
         defer { toolHandlers[id] = nil }
         let payload = try AITaskPayload(task).json()
         let reply = try await withTaskCancellationHandler {
-            try await webView.callAsyncJavaScript(
-                "return JSON.stringify(await window.retold.run(JSON.parse(task)));",
-                arguments: ["task": payload], contentWorld: .page
-            )
+            do {
+                return try await webView.callAsyncJavaScript(
+                    "return JSON.stringify(await window.retold.run(JSON.parse(task)));",
+                    arguments: ["task": payload], contentWorld: .page
+                )
+            } catch let error as WKError where error.code == .webContentProcessTerminated {
+                throw WritingError.unfinished
+            }
         } onCancel: {
-            Task { @MainActor [weak self] in self?.cancel(id) }
+            Task { @MainActor [weak self] in self?.tellPage("cancel", id) }
         }
         try Task.checkCancellation()
         guard let text = reply as? String else { throw WritingError.failed("The AI page gave no answer") }
         return try JSONDecoder().decode(AITaskReply.self, from: Data(text.utf8)).answer()
     }
 
-    func closeSignIn() {
+    /// Leaves a sign-in whose window is still open. The page has to know, or it would wait for the answer.
+    ///
+    /// A window that closed by itself has brought its answer, and the page is trading that for the account. Nothing may
+    /// be cancelled then.
+    func leaveSignIn() {
+        guard signInWindow != nil else { return }
         signInWindow = nil
+        tellPage("cancelSignIn")
     }
 
-    fileprivate func received(_ message: WKScriptMessage) -> Result<String, WritingError> {
-        guard message.frameInfo.isMainFrame, message.webView === webView,
-              let body = message.body as? [String: Any] else {
-            return .failure(.failed("Unexpected message"))
-        }
-        if message.name == "retoldEvent" {
-            if body["kind"] as? String == "state",
-               let data = try? JSONSerialization.data(withJSONObject: body),
-               let state = try? JSONDecoder().decode(AIConnection.self, from: data) {
-                connection = state
+    /// Makes sure the page's address answers, which a sign-in needs to come back to.
+    func serve() async throws {
+        guard listener == nil else { return }
+        let started = try await LoopbackServer(files: files()).start { [weak self] stopped in
+            Task { @MainActor in
+                if self?.listener === stopped { self?.listener = nil }
             }
-            return .success("")
         }
+        // Another call may have been faster.
+        if listener == nil { listener = started } else { started.cancel() }
+    }
+
+    func finishLoad(_ result: Result<Void, any Error>) {
+        pageLoad?.resume(with: result)
+        pageLoad = nil
+    }
+
+    func pageWasLost() {
+        starting = nil
+        connection = .unknown
+        signInWindow = nil
+        pageLosses += 1
+        finishLoad(.failure(WritingError.failed("The AI page stopped")))
+    }
+
+    /// The result of a tool the page calls for a task.
+    func callTool(_ body: [String: Any]) throws(WritingError) -> String {
         guard let task = body["task"] as? String, let name = body["name"] as? String,
               let arguments = body["arguments"] as? String, let handler = toolHandlers[task] else {
-            return .failure(.failed("This task has ended"))
+            throw .failed("This task has ended")
         }
         do {
-            return .success(try handler(name, try ToolArguments(json: arguments)))
-        } catch let WritingError.badArguments(reason) {
-            return .failure(.badArguments(reason))
+            return try handler(name, try ToolArguments(json: arguments))
+        } catch let error as WritingError {
+            throw error
         } catch {
-            return .failure(.failed(error.localizedDescription))
+            throw .failed(error.localizedDescription)
         }
     }
 
-    private func cancel(_ id: String) {
+    private func tellPage(_ function: String, _ argument: String = "") {
         webView.callAsyncJavaScript(
-            "window.retold.cancel(id);", arguments: ["id": id], in: nil, in: .page, completionHandler: nil
+            "window.retold?.[name](argument);", arguments: ["name": function, "argument": argument], in: nil, in: .page,
+            completionHandler: nil
         )
     }
 
-    private func loadPage() async throws {
-        if listener == nil {
-            listener = try await LoopbackServer(files: files()).start()
+    /// iOS takes a listening socket away from an app it suspends, and does not always say so. A reader who left for
+    /// Mail to get a sign-in code would come back to an address that no longer answers.
+    @objc private func cameToForeground() {
+        guard starting != nil else { return }
+        listener?.cancel()
+        listener = nil
+        Task {
+            do { try await serve() } catch { log.error("The AI page's address is gone: \(error)") }
         }
+    }
+
+    private func loadPage() async throws {
+        try await serve()
         guard let url = URL(string: LoopbackServer.origin + "/index.html") else { return }
         try await withCheckedThrowingContinuation { continuation in
             pageLoad = continuation
             webView.load(URLRequest(url: url))
-        }
-    }
-
-    private func finishLoad(_ result: Result<Void, any Error>) {
-        pageLoad?.resume(with: result)
-        pageLoad = nil
-    }
-}
-
-extension AIConnectAssistant: WKNavigationDelegate {
-    public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation?) {
-        if webView === self.webView { finishLoad(.success(())) }
-    }
-
-    public func webView(
-        _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation?, withError error: any Error
-    ) {
-        if webView === self.webView { finishLoad(.failure(error)) }
-    }
-
-    public func webView(_ webView: WKWebView, didFail navigation: WKNavigation?, withError error: any Error) {
-        if webView === self.webView { finishLoad(.failure(error)) }
-    }
-
-    /// iOS may end the page's process in the background. The next task loads the page again; the sign-in is kept.
-    public func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        guard webView === self.webView else { return }
-        starting = nil
-        connection = .unknown
-        finishLoad(.failure(WritingError.failed("The AI page stopped")))
-    }
-}
-
-extension AIConnectAssistant: WKUIDelegate {
-    /// AI Connect opens its sign-in with `window.open` and waits on this page for the answer, so the window has to be
-    /// a second web view. Loading it in this one would lose the page that waits.
-    public func webView(
-        _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
-        for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures
-    ) -> WKWebView? {
-        let window = WKWebView(frame: webView.bounds, configuration: configuration)
-        window.uiDelegate = self
-        window.navigationDelegate = self
-        signInWindow = window
-        return window
-    }
-
-    public func webViewDidClose(_ webView: WKWebView) {
-        if webView === signInWindow { closeSignIn() }
-    }
-}
-
-/// Receives the page's messages without keeping the assistant alive: the web view's configuration holds its handlers
-/// strongly.
-private final class ScriptBridge: NSObject, WKScriptMessageHandlerWithReply {
-    private weak var owner: AIConnectAssistant?
-
-    init(owner: AIConnectAssistant) {
-        self.owner = owner
-    }
-
-    func userContentController(
-        _ controller: WKUserContentController, didReceive message: WKScriptMessage
-    ) async -> (Any?, String?) {
-        switch owner?.received(message) {
-        case .success(let text): (text, nil)
-        case .failure(.badArguments(let reason)), .failure(.failed(let reason)): (nil, reason)
-        case .failure, nil: (nil, "Retold is not available")
         }
     }
 }

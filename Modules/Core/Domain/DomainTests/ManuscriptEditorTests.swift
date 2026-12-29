@@ -53,6 +53,29 @@ struct ManuscriptEditorTests {
         #expect(editor.changes.isEmpty)
     }
 
+    @Test func whatASecondRecordingAddsIsLinkedToIt() throws {
+        var editor = ManuscriptEditor(book: .fixture, recordings: [recording], readable: ["p-one"])
+        let first = try #require(Book.fixture.passages.first?.source)
+
+        _ = try editor.perform("edit_passage", ToolArguments([
+            "id": "p-one", "text": "It smelled of pine and of rain.",
+            "recording": "r-new", "from": "01:00", "to": "02:00",
+        ]))
+
+        let sources = editor.draft.acts[0].passages[0].sources
+        #expect(sources == [first, .init(recordingID: "r-new", start: 60, end: 120)])
+    }
+
+    @Test(arguments: ["summer of 1987", "1987-13", "2003-07-14", "long ago"])
+    func aDateTheManuscriptCannotKeepIsRefused(when: String) {
+        var editor = ManuscriptEditor(book: .fixture, recordings: [recording], readable: ["p-two"])
+
+        #expect(throws: WritingError.self) {
+            try editor.perform("edit_passage", ToolArguments(["id": "p-two", "text": "x", "when": when]))
+        }
+        #expect(editor.changes.isEmpty)
+    }
+
     @Test func anActOpensAfterAnother() throws {
         var editor = ManuscriptEditor(book: .fixture, recordings: [])
 
