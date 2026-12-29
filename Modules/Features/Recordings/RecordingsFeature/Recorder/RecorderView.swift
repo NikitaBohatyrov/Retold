@@ -28,6 +28,7 @@ struct RecorderView: View {
                         systemImage: viewModel.isPaused ? "mic.fill" : "pause.fill", action: viewModel.togglePause
                     )
                     .buttonStyle(.glass)
+                    .disabled(viewModel.isBroken)
                     Button("Finish", systemImage: "checkmark") { Task { await viewModel.finish() } }
                         .mainButton()
                 }
@@ -56,8 +57,9 @@ struct RecorderView: View {
             Button("Discard", role: .destructive) { Task { await viewModel.discard() } }
             Button("Keep recording", role: .cancel) {}
         }
-        .alert("Can't record", isPresented: $viewModel.isShowingError) {
-            Button("Close") { Task { await viewModel.discard() } }
-        } message: { Text(viewModel.error) }
+        .onChange(of: viewModel.isBroken) { if viewModel.isBroken { viewModel.recorderBrokeDown() } }
+        // The teller looks away, so a story that stands still has to be felt.
+        .sensoryFeedback(.warning, trigger: viewModel.isPaused || viewModel.isBroken) { _, stopped in stopped }
+        .recorderProblem(of: viewModel)
     }
 }

@@ -5,6 +5,7 @@ import SwiftUI
 /// The recordings, newest first. Selecting several starts a book from them.
 struct RecordingsView: View {
     @State private var viewModel: RecordingsViewModel
+    @Environment(\.scenePhase) private var scenePhase
 
     init(viewModel: RecordingsViewModel) {
         _viewModel = State(initialValue: viewModel)
@@ -12,8 +13,18 @@ struct RecordingsView: View {
 
     var body: some View {
         List(selection: $viewModel.selection) {
+            if let model = viewModel.speechModel {
+                SpeechModelRow(state: model) { Task { await viewModel.downloadSpeechModel() } }
+                    .selectionDisabled()
+                    .listRowBackground(Color.clear)
+            }
+            // A row, so it scrolls with the one above when the text is large.
+            emptyState
+                .selectionDisabled()
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
             ForEach(viewModel.rows) { row in
-                RecordingRow(row: row, onRetry: { Task { await viewModel.retry(row.id) } })
+                RecordingRow(row: row, onRetry: { viewModel.retry(row.id) })
                     .contentShape(.rect)
                     .onTapGesture { viewModel.open(row.id) }
                     .allowsHitTesting(!viewModel.isSelecting || row.failure != nil)
@@ -26,12 +37,16 @@ struct RecordingsView: View {
         }
         .listStyle(.plain)
         .searchable(text: $viewModel.query, prompt: "Search what you said")
-        .overlay { emptyState }
         .navigationTitle("Recordings")
         .toolbar { toolbar }
         .toolbarVisibility(viewModel.isSelecting ? .hidden : .automatic, for: .tabBar)
         .environment(\.editMode, .constant(viewModel.isSelecting ? .active : .inactive))
         .task { await viewModel.load() }
+        .task(id: viewModel.isFetchingModel) { await viewModel.resumeSpeech() }
+        .onChange(of: scenePhase) {
+            // The reader may have gone online in the meantime, or made some room.
+            if scenePhase == .active { Task { await viewModel.resumeSpeech() } }
+        }
         .confirmationDialog("Delete?", isPresented: $viewModel.isConfirmingDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { Task { await viewModel.delete() } }
         } message: {
@@ -67,8 +82,10 @@ struct RecordingsView: View {
         }
         if viewModel.isSelecting {
             ToolbarItemGroup(placement: .bottomBar) {
-                Button("Delete", systemImage: "trash", role: .destructive) { viewModel.askToDelete(viewModel.selection) }
-                    .disabled(viewModel.selection.isEmpty)
+                Button("Delete", systemImage: "trash", role: .destructive) {
+                    viewModel.askToDelete(viewModel.selection)
+                }
+                .disabled(viewModel.selection.isEmpty)
                 Spacer()
                 Menu("Use in a book") {
                     Button("New book", systemImage: "plus", action: viewModel.makeBook)

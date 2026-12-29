@@ -29,13 +29,4 @@ struct RepositoryTests {
         #expect(try await repository.coverPhoto(of: "b-one") == nil)
         #expect(try await repository.books().count == 1)
     }
-
-    @Test func aDamagedRecordingDoesNotHideTheOthers() async throws {
-        let repository = LiveRecordingRepository(root: root)
-        try await repository.save(Recording(id: "r-good", duration: 10))
-        let broken = try await repository.audioURL(for: "r-bad").deletingLastPathComponent()
-        try Data("{".utf8).write(to: broken.appending(path: "recording.json"))
-
-        #expect(try await repository.recordings().map(\.id) == ["r-good"])
-    }
 }

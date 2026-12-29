@@ -5,6 +5,10 @@ import Foundation
 struct ProtectedFolder: Sendable {
     let url: URL
 
+    /// What the names of deleted items start with until they are removed. It hides them, so none of them is listed.
+    private static let deleted = ".deleted-"
+
+    /// Makes the folder when it isn't there yet.
     func folder(_ name: String) throws -> URL {
         let folder = url.appending(path: name, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(
@@ -12,6 +16,10 @@ struct ProtectedFolder: Sendable {
             attributes: [.protectionKey: FileProtectionType.completeUnlessOpen]
         )
         return folder
+    }
+
+    func exists(_ name: String) -> Bool {
+        FileManager.default.fileExists(atPath: url.appending(path: name).path(percentEncoded: false))
     }
 
     func names() throws -> [String] {
@@ -33,9 +41,20 @@ struct ProtectedFolder: Sendable {
         return try Data(contentsOf: file)
     }
 
+    /// Hides the item in one step, then removes it. A folder that was removed file by file could be cut short halfway,
+    /// and what was left of it would look like something to recover.
     func delete(_ name: String) throws {
-        let item = url.appending(path: name)
-        guard FileManager.default.fileExists(atPath: item.path) else { return }
-        try FileManager.default.removeItem(at: item)
+        guard exists(name) else { return }
+        let hidden = url.appending(path: Self.deleted + UUID().uuidString)
+        try FileManager.default.moveItem(at: url.appending(path: name), to: hidden)
+        emptyTrash()
+    }
+
+    /// Frees the space of what was deleted. What can't be removed now is removed the next time.
+    func emptyTrash() {
+        let items = try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)
+        for item in items ?? [] where item.lastPathComponent.hasPrefix(Self.deleted) {
+            try? FileManager.default.removeItem(at: item)
+        }
     }
 }

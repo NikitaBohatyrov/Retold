@@ -12,14 +12,23 @@ extension Error {
         case DomainError.transcriptionFailed:
             String(localized: "This recording couldn't be written down. The sound is safe, so you can try again.")
         case DomainError.speechModelMissing:
-            String(localized: """
-            The speech model for this language isn't on this iPhone yet. The recording is safe. Go online and try \
-            again.
-            """)
+            String(localized: "The speech model isn't here yet. The recording is safe. Go online and try again.")
+        case DomainError.speechModelNotReady:
+            String(localized: "The speech model couldn't be set up. The recording is safe, so you can try again.")
         case DomainError.languageNotSupported:
-            String(localized: "This iPhone can't transcribe that language yet. The recording is safe.")
+            String(localized: "Retold can't write that language down yet. The recording is safe.")
         case DomainError.nothingHeard:
             String(localized: "No speech was found in this recording.")
+        case DomainError.diskFull:
+            String(localized: "There isn't enough free space. Make some room and try again. Nothing you told is lost.")
+        case DomainError.notSaved:
+            String(localized: "This recording couldn't be saved completely. The sound is safe, so you can try again.")
+        case DomainError.deviceLocked:
+            String(localized: "The iPhone was locked. This goes on when Retold is open again.")
+        case DomainError.interrupted:
+            String(localized: "Writing this down was interrupted. The sound is safe, so you can try again.")
+        case DomainError.notPlayed:
+            String(localized: "This recording couldn't be played. Try again.")
         case DomainError.notFound:
             String(localized: "This recording's sound is missing.")
         case WritingError.notConnected:

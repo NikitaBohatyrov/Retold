@@ -66,7 +66,7 @@ final class RecordingDetailViewModel {
         do {
             try player.play(playID, from: try await store.audioURL(for: id), start: start, end: nil)
         } catch {
-            self.error = DomainError.notFound.explanation
+            self.error = DomainError(error, otherwise: .notPlayed).explanation
             isShowingError = true
         }
     }
