@@ -20,6 +20,12 @@ extension Error {
             String(localized: "This iPhone can't transcribe that language yet. The recording is safe.")
         case DomainError.nothingHeard:
             String(localized: "No speech was found in this recording.")
+        case DomainError.diskFull:
+            String(localized: "There isn't enough free space. Make some room and try again. Nothing you told is lost.")
+        case DomainError.notSaved:
+            String(localized: "This recording couldn't be saved completely. The sound is safe, so you can try again.")
+        case DomainError.deviceLocked:
+            String(localized: "The iPhone was locked. This goes on when Retold is open again.")
         case DomainError.notFound:
             String(localized: "This recording's sound is missing.")
         case WritingError.notConnected:

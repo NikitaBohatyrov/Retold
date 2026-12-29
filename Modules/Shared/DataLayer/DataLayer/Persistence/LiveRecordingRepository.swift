@@ -1,10 +1,20 @@
+import AVFoundation
 import Domain
 import Foundation
 import OSLog
 
-/// Keeps each recording in a folder of its own: `audio.m4a` and `recording.json`.
+/// Keeps each recording in a folder of its own: `audio.aac` and `recording.json`.
+///
+/// The sound is a plain stream of AAC packets, each readable without the others. When the app is closed in the middle
+/// of a story, everything told until then can still be played. An `.m4a` gets its index only at the end, and without
+/// it nothing can. A story that was paused has a file per part, which are joined when the sound is asked for.
 public actor LiveRecordingRepository: RecordingRepository {
     private static let log = Logger(subsystem: "com.retold.app", category: "recordings")
+    private static let details = "recording.json"
+    private static let sound = "audio.aac"
+    /// What earlier versions recorded.
+    private static let earlierSound = "audio.m4a"
+
     private let files: ProtectedFolder
 
     public init(root: URL = .documentsDirectory) {
@@ -12,21 +22,18 @@ public actor LiveRecordingRepository: RecordingRepository {
     }
 
     public func recordings() throws -> [Recording] {
-        try files.names().compactMap { name in
-            do {
-                // A folder without its JSON is a recording still being made.
-                guard let data = try files.read("recording.json", in: name) else { return nil }
-                return try JSONDecoder().decode(Recording.self, from: data)
-            } catch {
-                Self.log.error("Skipped recording \(name): \(error.localizedDescription)")
-                return nil
-            }
-        }
-        .sorted { $0.createdAt > $1.createdAt }
+        files.emptyTrash()
+        return try files.names().compactMap(recording).sorted { $0.createdAt > $1.createdAt }
+    }
+
+    public func create(_ recording: Recording) throws -> URL {
+        try files.write(JSONEncoder().encode(recording), to: Self.details, in: recording.id)
+        return try files.folder(recording.id).appending(path: Self.sound)
     }
 
     public func save(_ recording: Recording) throws {
-        try files.write(JSONEncoder().encode(recording), to: "recording.json", in: recording.id)
+        guard files.exists(recording.id) else { throw DomainError.notFound }
+        try files.write(JSONEncoder().encode(recording), to: Self.details, in: recording.id)
     }
 
     public func delete(_ id: Recording.ID) throws {
@@ -34,6 +41,51 @@ public actor LiveRecordingRepository: RecordingRepository {
     }
 
     public func audioURL(for id: Recording.ID) throws -> URL {
-        try files.folder(id).appending(path: "audio.m4a")
+        guard let url = sound(of: id) else { throw DomainError.notFound }
+        try SoundParts.join(into: url)
+        return url
+    }
+
+    public func canOpenSound(of id: Recording.ID) -> Bool {
+        guard let url = sound(of: id), let file = try? FileHandle(forReadingFrom: url) else { return false }
+        try? file.close()
+        return true
+    }
+
+    public func soundLength(of id: Recording.ID) -> Double? {
+        guard let url = sound(of: id), let size = SoundParts.size(of: url), size > 0 else { return nil }
+        // Without room to join its parts the story is as long as its first one, until there is.
+        try? SoundParts.join(into: url)
+        guard let file = try? AVAudioFile(forReading: url) else { return 0 }
+        return Double(file.length) / file.fileFormat.sampleRate
+    }
+
+    private func sound(of id: Recording.ID) -> URL? {
+        [Self.sound, Self.earlierSound].first { files.exists("\(id)/\($0)") }
+            .map { files.url.appending(path: id).appending(path: $0) }
+    }
+
+    private func recording(in folder: String) -> Recording? {
+        do {
+            if let data = try files.read(Self.details, in: folder) {
+                return try JSONDecoder().decode(Recording.self, from: data)
+            }
+        } catch is DecodingError {
+            Self.log.error("The details of recording \(folder) can't be read")
+        } catch {
+            // The file may be fine and only locked now, so nothing may be made up in its place.
+            Self.log.error("Skipped recording \(folder): \(error.localizedDescription)")
+            return nil
+        }
+        return recordingWithoutDetails(in: folder)
+    }
+
+    /// A story whose details are lost still has its sound, and the teller gets it back as one that was cut short.
+    private func recordingWithoutDetails(in folder: String) -> Recording? {
+        guard let url = sound(of: folder) else { return nil }
+        let created = try? url.resourceValues(forKeys: [.creationDateKey]).creationDate
+        var recording = Recording(id: folder, createdAt: created ?? .now, duration: 0)
+        recording.stage = .recording
+        return recording
     }
 }

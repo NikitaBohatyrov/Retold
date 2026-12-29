@@ -4,13 +4,15 @@ import Foundation
 @MainActor
 public protocol VoiceRecorder: AnyObject {
     var phase: VoiceRecorderPhase { get }
+    /// The seconds told so far. It never goes back.
     var elapsed: Double { get }
     /// The latest loudness readings, 0 to 1, newest last.
     var levels: [Double] { get }
 
     func start(writingTo url: URL) async throws
     func pause()
-    func resume()
+    /// Goes on after a pause. Throws when the microphone can't be taken back, and stays paused.
+    func resume() throws
     /// Ends the recording and returns how long it lasts.
     func stop() -> Double
 }

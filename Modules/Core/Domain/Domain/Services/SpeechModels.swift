@@ -12,4 +12,6 @@ public enum SpeechModelState: Equatable, Sendable {
     /// The system fetches its own model, which it shares between apps.
     case system
     case download(megabytes: Int)
+    /// Nothing on this device can write the language down.
+    case unsupported
 }

@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 import Testing
 @testable import DataLayer
@@ -9,9 +10,39 @@ struct TranscriptionTests {
         #expect(WhisperTranscription.code(of: "tlh") == nil)
     }
 
+    @Test(arguments: WhisperTranscription.languages)
+    func whisperTakesEveryLanguageItOffers(language: String) {
+        #expect(WhisperTranscription.code(of: language) != nil)
+    }
+
+    @Test(arguments: [("nb-NO", "no"), ("fil-PH", "tl"), ("jv", "jw")])
+    func whisperKnowsSomeLanguagesByAnOlderCode(language: String, code: String) {
+        #expect(WhisperTranscription.code(of: language) == code)
+        #expect(WhisperTranscription.languages.contains(WhisperTranscription.tag(of: code)))
+    }
+
+    /// Only the large Whisper model knows Cantonese. The others would write it down as English.
+    @Test func whisperDoesNotOfferCantonese() {
+        #expect(WhisperTranscription.code(of: "yue") == nil)
+    }
+
+    @Test(arguments: ["ga-IE", "zu"])
+    func aLanguageNothingUnderstandsIsRefusedBeforeADownload(language: String) async throws {
+        let model = WhisperModel(root: .temporaryDirectory.appending(path: UUID().uuidString), variant: "small") { _ in
+            Issue.record("Downloaded a model that can't help")
+        }
+        let speech = DeviceTranscription(whisper: model)
+
+        #expect(await speech.state(for: language) == .unsupported)
+        await #expect(throws: DomainError.languageNotSupported) { try await speech.prepare(language) { _ in } }
+    }
+
     @Test func soundsThatAreNotWordsAreLeftOut() {
         let lines = WhisperTranscription.lines([
-            (4, 6, " Каждый август она ждала."), (0, 2, "[музыка]"), (2, 4, " (смех) Моя бабушка держала пчёл."), (6, 7, " ..."),
+            TranscriptLine(start: 4, end: 6, text: " Каждый август она ждала."),
+            TranscriptLine(start: 0, end: 2, text: "[музыка]"),
+            TranscriptLine(start: 2, end: 4, text: " (смех) Моя бабушка держала пчёл."),
+            TranscriptLine(start: 6, end: 7, text: " ..."),
         ])
 
         #expect(lines.map(\.text) == ["Моя бабушка держала пчёл.", "Каждый август она ждала."])
@@ -24,15 +55,6 @@ struct TranscriptionTests {
         )
 
         #expect(languages == ["en-GB", "en-US", "ru", "uk"])
-    }
-
-    @Test func aModelWhoseDownloadWasCutShortIsNotReady() async throws {
-        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
-        let model = WhisperModel(root: root, variant: "small")
-        try FileManager.default.createDirectory(
-            at: root.appending(path: "models/argmaxinc/whisperkit-coreml/small"), withIntermediateDirectories: true
-        )
-
-        #expect(await !model.isReady)
+        #expect(DeviceTranscription.languages(apple: [Locale(identifier: "nb_NO")], whisper: ["nb"]) == ["nb-NO"])
     }
 }

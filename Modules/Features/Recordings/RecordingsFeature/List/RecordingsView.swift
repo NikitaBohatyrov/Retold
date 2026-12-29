@@ -12,8 +12,13 @@ struct RecordingsView: View {
 
     var body: some View {
         List(selection: $viewModel.selection) {
+            if let download = viewModel.speechDownload {
+                SpeechDownloadRow(state: download) { Task { await viewModel.resumeSpeech() } }
+                    .selectionDisabled()
+                    .listRowBackground(Color.clear)
+            }
             ForEach(viewModel.rows) { row in
-                RecordingRow(row: row, onRetry: { Task { await viewModel.retry(row.id) } })
+                RecordingRow(row: row, onRetry: { viewModel.retry(row.id) })
                     .contentShape(.rect)
                     .onTapGesture { viewModel.open(row.id) }
                     .allowsHitTesting(!viewModel.isSelecting || row.failure != nil)
@@ -31,7 +36,10 @@ struct RecordingsView: View {
         .toolbar { toolbar }
         .toolbarVisibility(viewModel.isSelecting ? .hidden : .automatic, for: .tabBar)
         .environment(\.editMode, .constant(viewModel.isSelecting ? .active : .inactive))
-        .task { await viewModel.load() }
+        .task {
+            await viewModel.load()
+            await viewModel.resumeSpeech()
+        }
         .confirmationDialog("Delete?", isPresented: $viewModel.isConfirmingDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { Task { await viewModel.delete() } }
         } message: {
@@ -67,8 +75,10 @@ struct RecordingsView: View {
         }
         if viewModel.isSelecting {
             ToolbarItemGroup(placement: .bottomBar) {
-                Button("Delete", systemImage: "trash", role: .destructive) { viewModel.askToDelete(viewModel.selection) }
-                    .disabled(viewModel.selection.isEmpty)
+                Button("Delete", systemImage: "trash", role: .destructive) {
+                    viewModel.askToDelete(viewModel.selection)
+                }
+                .disabled(viewModel.selection.isEmpty)
                 Spacer()
                 Menu("Use in a book") {
                     Button("New book", systemImage: "plus", action: viewModel.makeBook)

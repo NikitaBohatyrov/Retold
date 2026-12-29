@@ -51,9 +51,17 @@ final class RecordingsViewModel {
                 day: recording.createdAt.formatted(.relative(presentation: .named)),
                 length: recording.duration.clock, spokenLength: recording.duration.spokenDuration,
                 bookCount: bookStore.books(using: recording.id).count,
-                work: store.working.contains(recording.id) ? work(on: recording) : nil,
-                failure: store.failures[recording.id]?.explanation
+                work: work(on: recording.id), failure: recording.failure?.explanation
             )
+        }
+    }
+
+    /// The speech model's download, while there is one to follow or to try again.
+    var speechDownload: SpeechDownloadRow.State? {
+        switch speech.phase {
+        case .preparing(let share): .running(share)
+        case .failed: .failed
+        case .checking, .missing, .ready: nil
         }
     }
 
@@ -79,9 +87,15 @@ final class RecordingsViewModel {
         }
     }
 
+    /// Goes on with a download the app was closed on, and then with the recordings that wait for it.
+    func resumeSpeech() async {
+        await speech.resume()
+        if speech.phase == .ready { store.goOn() }
+    }
+
     func record() { outputs.onRecord() }
     func open(_ id: Recording.ID) { outputs.onOpen(id) }
-    func retry(_ id: Recording.ID) async { await store.work(on: id) }
+    func retry(_ id: Recording.ID) { store.retry(id) }
 
     func makeBook() {
         outputs.onMakeBook(orderedSelection)
@@ -103,11 +117,12 @@ final class RecordingsViewModel {
         selection.subtract(toDelete)
     }
 
-    private func work(on recording: Recording) -> String {
-        if recording.stage == .recorded, recording.language == speech.language, case .preparing(let share) = speech.phase {
-            return String(localized: "Downloading the speech model, \(share.formatted(.percent.precision(.fractionLength(0))))")
-        }
-        return String(localized: "Listening to it…")
+    private func work(on id: Recording.ID) -> String? {
+        guard let place = store.queue.firstIndex(of: id) else { return nil }
+        if place > 0 { return String(localized: "Waiting for its turn") }
+        guard let share = store.modelDownload else { return String(localized: "Listening to it…") }
+        let percent = share.formatted(.percent.precision(.fractionLength(0)))
+        return String(localized: "Downloading the speech model, \(percent)")
     }
 
     /// Oldest first, the order the stories were told in.

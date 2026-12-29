@@ -1,0 +1,99 @@
+import Domain
+import Foundation
+import os
+import PreviewSupport
+import Testing
+@testable import DataLayer
+
+struct WhisperModelTests {
+    private let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    private let gate = PlayedGate()
+
+    init() throws {
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    }
+
+    @Test func aModelWhoseDownloadWasCutShortIsNotReady() async throws {
+        let model = WhisperModel(root: root, variant: "small")
+        try FileManager.default.createDirectory(
+            at: WhisperDownload.folder(of: "small", in: root), withIntermediateDirectories: true
+        )
+
+        #expect(await !model.isReady)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func everyoneWaitsForOneDownloadAndSeesItsProgress() async throws {
+        let downloads = Log<Int>()
+        let model = makeModel { [gate] report in
+            downloads.add(1)
+            report(0.4)
+            await gate.pass()
+            report(0.7)
+        }
+        let (first, second) = (Log<Double>(), Log<Double>())
+        async let one = model.folder { first.add($0) }
+        await gate.reached()
+        await first.wait { $0.contains(0.4) }
+
+        async let two = model.folder { second.add($0) }
+        await second.wait { !$0.isEmpty }
+        // Not from 0 again: the second caller learns at once how far the download is.
+        #expect(second.all.first == 0.4)
+        await gate.open()
+
+        #expect(try await one == two)
+        #expect(downloads.all.count == 1)
+        #expect(first.all.last == 1)
+        #expect(second.all.last == 1)
+        #expect(await model.isReady)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func cancellingOneCallerLeavesTheDownloadToTheOthers() async throws {
+        let model = makeModel { [gate] _ in await gate.pass() }
+        let impatient = Task { try await model.folder() }
+        await gate.reached()
+
+        impatient.cancel()
+        await #expect(throws: CancellationError.self) { try await impatient.value }
+        await gate.open()
+
+        _ = try await model.folder()
+        #expect(await model.isReady)
+    }
+
+    @Test func aFailedDownloadSaysWhyAndCanBeTriedAgain() async throws {
+        let attempts = Log<Int>()
+        let model = makeModel { _ in
+            attempts.add(1)
+            if attempts.all.count == 1 { throw DomainError.diskFull }
+        }
+
+        await #expect(throws: DomainError.diskFull) { try await model.folder() }
+        #expect(await !model.isReady)
+
+        _ = try await model.folder()
+        #expect(await model.isReady)
+    }
+
+    private func makeModel(_ fetch: @escaping WhisperModel.Fetch) -> WhisperModel {
+        WhisperModel(root: root, variant: "small", fetch: fetch)
+    }
+}
+
+/// What callbacks said, in order.
+private final class Log<Value: Sendable>: Sendable {
+    private let values = OSAllocatedUnfairLock(initialState: [Value]())
+
+    var all: [Value] { values.withLock { $0 } }
+
+    func add(_ value: Value) {
+        values.withLock { $0.append(value) }
+    }
+
+    func wait(until isDone: ([Value]) -> Bool) async {
+        // Ends with the test's time limit, too.
+        while !isDone(all), !Task.isCancelled { await Task.yield() }
+    }
+}

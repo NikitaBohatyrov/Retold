@@ -9,11 +9,15 @@ public struct DeviceTranscription: Transcriber, SpeechModels {
         self.whisper = whisper
     }
 
+    /// Runs apart from its caller, which is a store on the main actor.
+    @concurrent
     public func transcribe(_ audio: URL, language: String) async throws -> [TranscriptLine] {
-        if await AppleTranscription.locale(for: language) != nil {
-            return try await AppleTranscription().transcribe(audio, language: language)
-        }
-        return try await WhisperTranscription(model: whisper).transcribe(audio, language: language)
+        try await engine(for: language).transcribe(audio, language: language)
+    }
+
+    @concurrent
+    public func prepare(_ language: String, onProgress: @escaping @Sendable (Double) -> Void) async throws {
+        try await engine(for: language).prepare(language, onProgress: onProgress)
     }
 
     public func languages() async -> [String] {
@@ -24,20 +28,20 @@ public struct DeviceTranscription: Transcriber, SpeechModels {
         if let locale = await AppleTranscription.locale(for: language) {
             return await AppleTranscription.isInstalled(locale) ? .ready : .system
         }
+        guard WhisperTranscription.code(of: language) != nil else { return .unsupported }
         return await whisper.isReady ? .ready : .download(megabytes: WhisperModel.megabytes)
     }
 
-    public func prepare(_ language: String, onProgress: @escaping @Sendable (Double) -> Void) async throws {
-        if let locale = await AppleTranscription.locale(for: language) {
-            try await AppleTranscription.install(locale, onProgress: onProgress)
-        } else {
-            _ = try await whisper.folder(onProgress: onProgress)
-        }
+    private func engine(for language: String) async -> any Transcriber {
+        await AppleTranscription.locale(for: language) == nil
+            ? WhisperTranscription(model: whisper) : AppleTranscription()
     }
 
-    /// Whisper adds only the languages Apple has nothing for.
+    /// Whisper adds only the languages Apple has nothing for. Both are compared by Whisper's codes, since the same
+    /// language can have two tags.
     static func languages(apple: [Locale], whisper: Set<String>) -> [String] {
-        let covered = Set(apple.compactMap { $0.language.languageCode?.identifier(.alpha2) })
-        return Set(apple.map { $0.identifier(.bcp47) }).union(whisper.subtracting(covered)).sorted()
+        let covered = Set(apple.compactMap { WhisperTranscription.code(of: $0.identifier(.bcp47)) })
+        let added = whisper.filter { WhisperTranscription.code(of: $0).map(covered.contains) == false }
+        return Set(apple.map { $0.identifier(.bcp47) }).union(added).sorted()
     }
 }

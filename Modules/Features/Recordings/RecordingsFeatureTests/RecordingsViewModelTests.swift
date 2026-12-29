@@ -20,8 +20,10 @@ struct RecordingsViewModelTests {
 
     @Test func aRecordingWithoutWordsCannotGoInABook() async {
         let silent = Recording(id: "r-silent", duration: 3)
-        let viewModel = makeViewModel([silent, told("r-told", daysAgo: 1)], transcriber: PlayedTranscriber([]))
+        let store = makeStore([silent, told("r-told", daysAgo: 1)], transcriber: PlayedTranscriber([]))
+        let viewModel = makeViewModel(store)
         await viewModel.load()
+        await store.finishWork()
 
         viewModel.selection = ["r-told"]
         #expect(viewModel.canUseSelection)
@@ -52,12 +54,45 @@ struct RecordingsViewModelTests {
         #expect(viewModel.rows.map(\.id) == ["r-one"])
     }
 
-    @Test func aRecordingLeftHalfwayIsFinishedOnTheNextLaunch() async {
-        let viewModel = makeViewModel([Recording(id: "r-half", duration: 60)])
+    @Test func theRowsShowWhatIsWorkedOnAndWhatWaits() async {
+        let gate = PlayedGate()
+        let store = makeStore(
+            [Recording(id: "r-new", duration: 60), Recording(id: "r-old", createdAt: .distantPast, duration: 60)],
+            transcriber: PlayedTranscriber(gate: gate)
+        )
+        let viewModel = makeViewModel(store)
 
         await viewModel.load()
+        #expect(viewModel.rows.map(\.work) == ["Waiting for its turn", "Listening to it…"])
 
-        #expect(viewModel.rows.map(\.title) == ["The house by the sea"])
+        await gate.open()
+        await store.finishWork()
+        #expect(viewModel.rows.map(\.title) == ["The house by the sea", "The house by the sea"])
+        #expect(viewModel.rows.map(\.work) == [nil, nil])
+    }
+
+    @Test func aDownloadThatFailedCanBeTriedAgainAndTheRecordingsGoOn() async {
+        let store = makeStore(
+            [Recording(id: "r-one", duration: 60)],
+            transcriber: PlayedTranscriber(failures: [DomainError.speechModelMissing])
+        )
+        let speech = SpeechSetup(
+            models: PlayedSpeechModels(step: .zero, failures: [DomainError.speechModelMissing]),
+            defaults: UserDefaults(suiteName: UUID().uuidString) ?? .standard
+        )
+        speech.language = "ru"
+        await speech.prepare()
+        let viewModel = makeViewModel(store, speech: speech)
+        await viewModel.load()
+        await store.finishWork()
+        #expect(viewModel.speechDownload == .failed)
+        #expect(viewModel.rows.first?.failure != nil)
+
+        await viewModel.resumeSpeech()
+        await store.finishWork()
+
+        #expect(viewModel.speechDownload == nil)
+        #expect(store["r-one"]?.stage == .ready)
     }
 
     private func told(_ id: String, daysAgo: Double, _ words: String = "We lived by the sea") -> Recording {
@@ -68,17 +103,27 @@ struct RecordingsViewModelTests {
         return recording
     }
 
-    private func makeViewModel(
-        _ recordings: [Recording], transcriber: PlayedTranscriber = PlayedTranscriber(),
-        onMakeBook: @escaping ([Recording.ID]) -> Void = { _ in }
-    ) -> RecordingsViewModel {
+    private func makeStore(
+        _ recordings: [Recording], transcriber: PlayedTranscriber = PlayedTranscriber()
+    ) -> RecordingStore {
         let repository = InMemoryRecordingRepository(recordings)
-        let store = RecordingStore(repository: repository, process: ProcessRecordingUseCase(
+        return RecordingStore(repository: repository, process: ProcessRecordingUseCase(
             repository: repository, transcriber: transcriber, digester: PlayedDigester()
         ))
-        return RecordingsViewModel(
-            store: store, books: BookStore(repository: InMemoryBookRepository([.fixture])),
-            speech: SpeechSetup(models: PlayedSpeechModels()),
+    }
+
+    private func makeViewModel(
+        _ recordings: [Recording], onMakeBook: @escaping ([Recording.ID]) -> Void = { _ in }
+    ) -> RecordingsViewModel {
+        makeViewModel(makeStore(recordings), onMakeBook: onMakeBook)
+    }
+
+    private func makeViewModel(
+        _ store: RecordingStore, speech: SpeechSetup = SpeechSetup(models: PlayedSpeechModels()),
+        onMakeBook: @escaping ([Recording.ID]) -> Void = { _ in }
+    ) -> RecordingsViewModel {
+        RecordingsViewModel(
+            store: store, books: BookStore(repository: InMemoryBookRepository([.fixture])), speech: speech,
             outputs: .init(
                 onRecord: {}, onOpen: { _ in }, onMakeBook: onMakeBook, onAddToBook: { _, _ in }, onSelecting: { _ in }
             )

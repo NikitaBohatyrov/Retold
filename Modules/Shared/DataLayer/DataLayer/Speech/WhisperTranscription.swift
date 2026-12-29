@@ -11,29 +11,55 @@ public struct WhisperTranscription: Transcriber {
         self.model = model
     }
 
+    /// Whisper's model is no use to a language it doesn't know, so that is found out before the download.
+    public func prepare(_ language: String, onProgress: @escaping @Sendable (Double) -> Void) async throws {
+        guard Self.code(of: language) != nil else { throw DomainError.languageNotSupported }
+        _ = try await model.folder(onProgress: onProgress)
+    }
+
     public func transcribe(_ audio: URL, language: String) async throws -> [TranscriptLine] {
         guard let code = Self.code(of: language) else { throw DomainError.languageNotSupported }
         let whisper = try await model.load(from: model.folder())
-        let options = DecodingOptions(language: code, skipSpecialTokens: true, chunkingStrategy: .vad)
-        let results = try await whisper.transcribe(audioPath: audio.path(percentEncoded: false), decodeOptions: options)
-        return Self.lines(results.flatMap(\.segments).map { ($0.start, $0.end, $0.text) })
+        // Reads the sound piece by piece, since a whole story takes 230 MB per hour. It also throws when one piece
+        // fails, where reading the whole file at once leaves that piece out and says nothing.
+        let results = try await whisper.transcribe(
+            audioPath: audio.path(percentEncoded: false),
+            audioInputOptions: AudioInputOptions(audioLoadingMode: .incremental),
+            decodeOptions: DecodingOptions(language: code, skipSpecialTokens: true, chunkingStrategy: .vad)
+        )
+        // Cancelled, it returns the pieces it had.
+        try Task.checkCancellation()
+        return Self.lines(results.flatMap(\.segments).map {
+            TranscriptLine(start: Double($0.start), end: Double($0.end), text: $0.text)
+        })
     }
 
-    static let languages = Set(Constants.languages.values)
+    /// Whisper's own codes, without Cantonese: only the large model knows it, and the others would write English.
+    static let codes = Set(Constants.languages.values).subtracting(["yue"])
+    /// Where Whisper kept a code that the rest of the world has replaced.
+    private static let replaced = ["nb": "no", "fil": "tl", "jv": "jw"]
+
+    /// The languages as BCP 47 tags, the way they are offered and kept with a recording.
+    static let languages = Set(codes.map(tag))
+
+    static func tag(of code: String) -> String {
+        replaced.first { $0.value == code }?.key ?? code
+    }
 
     /// Whisper's own code for a language, such as "ru" for "ru-RU".
     static func code(of language: String) -> String? {
-        let code = Locale(identifier: language).language.languageCode?.identifier(.alpha2)
-        return code.flatMap { languages.contains($0) ? $0 : nil }
+        guard let tag = Locale(identifier: language).language.languageCode?.identifier(.alpha2) else { return nil }
+        let code = replaced[tag] ?? tag
+        return codes.contains(code) ? code : nil
     }
 
     /// Whisper describes silence and music in brackets. Those are not the teller's words.
-    static func lines(_ segments: [(start: Float, end: Float, text: String)]) -> [TranscriptLine] {
+    static func lines(_ segments: [TranscriptLine]) -> [TranscriptLine] {
         segments.compactMap { segment in
             let text = segment.text.replacing(/\[[^\]]*\]|\([^)]*\)|\*[^*]*\*/, with: "")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             guard text.contains(where: \.isLetter) else { return nil }
-            return TranscriptLine(start: Double(segment.start), end: Double(segment.end), text: text)
+            return TranscriptLine(start: segment.start, end: segment.end, text: text)
         }
         .sorted { $0.start < $1.start }
     }

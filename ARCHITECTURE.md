@@ -44,3 +44,7 @@ The app target holds the composition root (`AppContainer`), `AppCoordinator`, `R
 | 2026-12-29 | One package, many targets | The compiler holds the boundaries, with one manifest to read |
 | 2026-12-29 | AI Connect's tests stay in the app's test target | A web view needs a running app |
 | 2026-12-29 | Books are Markdown files, not a database | The same text is what the AI reads and edits |
+| 2026-12-29 | Stories are recorded as `.aac` streams, not `.m4a` | One that was cut short still plays up to its last packet |
+| 2026-12-29 | Every pause ends a file, and the parts are joined afterwards | A recorder that a phone call stopped could write over its file |
+| 2026-12-29 | A recording is on disk before it is told, and `save` never creates one | A closed app loses no story, and late work can't bring a deleted one back |
+| 2026-12-29 | `RecordingStore` owns all work on recordings, one at a time | Leaving a screen stops nothing, and only one speech model is in memory |
