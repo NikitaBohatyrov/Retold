@@ -10,6 +10,7 @@ struct ShelfView: View {
     let onOpen: (Book.ID) -> Void
     let onEditDetails: (Book.ID) -> Void
     let onNew: () -> Void
+    let onOpenSample: () async throws -> Void
     @State private var width = 0.0
     @State private var bookToDelete: Book?
     @State private var error: String?
@@ -27,9 +28,13 @@ struct ShelfView: View {
                 ContentUnavailableView {
                     Label("No books yet", systemImage: "book.closed")
                 } description: {
-                    Text("Pick some recordings and Retold works them into chapters.")
+                    Text("""
+                    Pick some recordings and Retold works them into chapters. Or look at a finished book first. Its \
+                    stories are invented, and told by an AI voice.
+                    """)
                 } actions: {
                     Button("New book", action: onNew).mainButton()
+                    Button("Open the sample book") { Task { await attempt(onOpenSample) } }
                 }
             }
         }

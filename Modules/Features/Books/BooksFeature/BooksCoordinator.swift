@@ -50,6 +50,11 @@ public final class BooksCoordinator {
         router.presentFullScreen(.writing(.add(recordings, to: book)))
     }
 
+    func openSample() async throws {
+        try await SampleBook.open(in: dependencies.books, with: dependencies.recordings)
+        router.presentFullScreen(.reader(SampleBook.id))
+    }
+
     func showNext() {
         guard let next else { return }
         self.next = nil
@@ -61,7 +66,8 @@ public final class BooksCoordinator {
             store: dependencies.books, covers: covers,
             onOpen: { [weak self] in self?.router.presentFullScreen(.reader($0)) },
             onEditDetails: { [weak self] in self?.router.present(.details($0)) },
-            onNew: { [weak self] in self?.makeBook(from: []) }
+            onNew: { [weak self] in self?.makeBook(from: []) },
+            onOpenSample: { [weak self] in try await self?.openSample() }
         )
     }
 

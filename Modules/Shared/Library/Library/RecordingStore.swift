@@ -117,6 +117,19 @@ public final class RecordingStore {
 
     // MARK: - Recordings
 
+    /// Takes in a finished recording that was made elsewhere, with a copy of its sound.
+    func add(_ recording: Recording, sound: URL) async throws {
+        do {
+            let place = try await repository.create(recording)
+            try Data(contentsOf: sound).write(to: place, options: .completeFileProtectionUnlessOpen)
+        } catch {
+            try? await repository.delete(recording.id)
+            throw DomainError(error, otherwise: .notSaved)
+        }
+        gone.remove(recording.id)
+        recordings = (recordings + [recording]).sorted { $0.createdAt > $1.createdAt }
+    }
+
     public func audioURL(for id: Recording.ID) async throws -> URL {
         try await repository.audioURL(for: id)
     }

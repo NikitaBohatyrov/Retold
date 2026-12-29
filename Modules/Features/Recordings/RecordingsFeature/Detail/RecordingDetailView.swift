@@ -15,6 +15,10 @@ struct RecordingDetailView: View {
                 VStack(alignment: .leading, spacing: Spacing.s) {
                     Text(viewModel.title).font(.system(.largeTitle, design: .serif)).accessibilityAddTraits(.isHeader)
                     Text(viewModel.facts).font(.subheadline).foregroundStyle(.secondary)
+                    if viewModel.isSample {
+                        Text("From the sample book: an invented story, told by an AI voice.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
                     if !viewModel.summary.isEmpty { Text(viewModel.summary).padding(.top, Spacing.xxs) }
                     Button(
                         viewModel.isPlayingAll ? "Stop" : "Listen",

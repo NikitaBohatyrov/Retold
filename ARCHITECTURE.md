@@ -62,3 +62,4 @@ The app target holds the composition root (`AppContainer`), `AppCoordinator`, `R
 | 2026-12-30 | A speech model that doesn't load is no longer trusted | The next one who needs it has it checked, and downloaded again if that doesn't help. Otherwise only reinstalling the app would, and that deletes the stories |
 | 2026-12-30 | The phone stays awake while the AI writes | A locked phone suspends the app, and the answer that was on its way would have to be paid for again |
 | 2026-12-30 | What the person had taken out of a half-written recording is kept in the manuscript (`out`, `outt`) | Writing the rest would take it for forgotten and bring it back |
+| 2026-12-30 | The sample book is in `Library`, with all its transcripts, and only an empty shelf offers it | It never mixes with someone's own stories unasked, and looking at it downloads nothing |

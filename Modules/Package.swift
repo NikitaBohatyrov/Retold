@@ -57,8 +57,11 @@ let package = Package(
             name: "AIConnect", dependencies: ["Domain"], path: "Shared/AIConnect/AIConnect",
             resources: [.process("Resources")], swiftSettings: interface
         ),
-        // The recordings and books in memory, which every feature reads.
-        .target(name: "Library", dependencies: ["Domain"], path: "Shared/Library/Library", swiftSettings: interface),
+        // The recordings and books in memory, which every feature reads, and the sample book.
+        .target(
+            name: "Library", dependencies: ["Domain"], path: "Shared/Library/Library",
+            resources: [.process("Resources")], swiftSettings: interface
+        ),
         .testTarget(
             name: "LibraryTests", dependencies: ["Library", "PreviewSupport"], path: "Shared/Library/LibraryTests",
             swiftSettings: interface

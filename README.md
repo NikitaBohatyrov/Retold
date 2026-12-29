@@ -20,6 +20,10 @@ and works the recordings you pick into the chapters of a book, in the tone you c
 5. **Talk to your book.** In a chat from the reader's menu you can change the style of the whole story, add or remove
    parts, and leave rules such as "never use my brother's real name" that every later writing follows.
 
+**A sample book.** An empty shelf offers "The Harbour Years": two finished chapters with the recordings they came from,
+and a third recording to work in yourself. The teller, Marta Vale, is invented, and her voice was made with
+[ElevenLabs](https://elevenlabs.io).
+
 ## The manuscript
 
 A book is one Markdown file. What only the app and the AI need sits in comments no reader sees:

@@ -53,8 +53,8 @@ extension RecorderViewModel.Problem {
             String(localized: "The iPhone is full. What you told is kept. Make some room and go on, or finish here.")
         case .cantGoOn:
             String(localized: """
-            Something else may be using the microphone, such as a phone call. What you told is kept. Try again when it is \
-            free, or finish here.
+            Something else may be using the microphone, such as a phone call. What you told is kept. Try again when it \
+            is free, or finish here.
             """)
         case .brokeDown(kept: 0):
             String(localized: """

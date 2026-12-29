@@ -38,6 +38,7 @@ final class RecordingDetailViewModel {
     var summary: String { recording?.digest?.summary ?? "" }
     var people: String { recording?.digest?.people.formatted() ?? "" }
     var places: String { recording?.digest?.places.formatted() ?? "" }
+    var isSample: Bool { SampleBook.isTold(in: id) }
     var books: [String] { bookStore.books(using: id).map(\.title) }
     var playing: String? { player.playing }
     var isPlayingAll: Bool { player.playing == id }
