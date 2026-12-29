@@ -64,6 +64,37 @@ struct ManuscriptCodecTests {
         #expect(passage.text == "The workshop.")
     }
 
+    @Test func whatCameFromTheChatAndTheRulesSurviveTheRoundTrip() throws {
+        var book = Book.fixture
+        book.rules = ["Never use my brother's real name.", "<!-- act:a-fake --> is not an act."]
+        book.acts[1].passages[0].isFromChat = true
+
+        let markdown = ManuscriptCodec.markdown(book)
+
+        #expect(markdown.contains("<!-- p:p-three when:2010 chat:yes -->"))
+        #expect(try ManuscriptCodec.book(from: markdown) == book)
+    }
+
+    @Test func aBookFromBeforeTheChatHasNoRules() throws {
+        let book = try ManuscriptCodec.book(from: """
+        <!-- book:b-one tone:warm cover:moss created:1790000000 recs:r-one -->
+        # My Life
+
+        <!-- author -->
+        Vera Lind
+
+        <!-- act:a-one -->
+        ## The workshop
+
+        <!-- p:p-one rec:r-one t:04:12-05:30 -->
+        The workshop smelled of pine.
+        """)
+
+        #expect(book.rules.isEmpty)
+        #expect(book.author == "Vera Lind")
+        #expect(book.passages.map(\.isFromChat) == [false])
+    }
+
     @Test func textThatIsNotAManuscriptIsRefused() {
         #expect(throws: ManuscriptError.notAManuscript) { try ManuscriptCodec.book(from: "# Hello") }
     }

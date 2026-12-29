@@ -51,6 +51,16 @@ public struct WriteBookUseCase {
         _ actID: Act.ID, of book: Book, in tone: Tone, passages: Set<Passage.ID>? = nil, recordings: [Recording],
         onDraft: @escaping (Book) -> Void = { _ in }
     ) async throws -> Draft {
+        try await retell(
+            actID, of: book, style: tone.guidance, passages: passages, recordings: recordings, onDraft: onDraft
+        )
+    }
+
+    /// Retells an act the way the person described it.
+    func retell(
+        _ actID: Act.ID, of book: Book, style: String, passages: Set<Passage.ID>? = nil, recordings: [Recording],
+        onDraft: @escaping (Book) -> Void = { _ in }
+    ) async throws -> Draft {
         let told = Set(book.acts.first { $0.id == actID }?.passages.map(\.id) ?? [])
         let ids = passages.map(told.intersection) ?? told
         guard !ids.isEmpty else { return Draft(book, from: book) }
@@ -59,7 +69,7 @@ public struct WriteBookUseCase {
             try await finish(&editor, onDraft: onDraft, isDone: { ids.isSubset(of: $0.edited) }) { editor in
                 let left = ids.subtracting(editor.edited)
                 editor.readable = left
-                return WritingPrompt.retelling(left, of: actID, in: editor.draft, tone: tone, recordings: recordings)
+                return WritingPrompt.retelling(left, of: actID, in: editor.draft, style: style, recordings: recordings)
             }
         } catch {
             guard editor.draft != book else { throw error }
@@ -79,6 +89,7 @@ public struct WriteBookUseCase {
         isDone: ((ManuscriptEditor) -> Bool)? = nil, nextTask: (inout ManuscriptEditor) -> WritingTask
     ) async throws {
         for round in 1...Self.rounds {
+            try Task.checkCancellation()
             let task = nextTask(&editor)
             let before = editor.draft
             do {

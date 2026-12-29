@@ -13,6 +13,12 @@ import Foundation
 /// A passage told in several recordings lists them, and their times in the same order:
 ///
 ///     <!-- p:p-7f3a2c rec:r-04kd8s,r-9w3hne t:04:12-05:30,00:10-01:20 -->
+///
+/// One the person had written or changed in the chat says so, and may have no recording behind it:
+///
+///     <!-- p:p-7f3a2c chat:yes -->
+///
+/// What the person asked of every later writing stands before the first act, each under `<!-- rule -->`.
 public enum ManuscriptCodec {
     public static func markdown(_ book: Book) -> String {
         var blocks = [
@@ -25,6 +31,7 @@ public enum ManuscriptCodec {
         if !book.author.isEmpty {
             blocks.append("<!-- author -->\n\(oneLine(book.author))")
         }
+        blocks += book.rules.map { "<!-- rule -->\n\(oneLine($0))" }
         for act in book.acts {
             blocks.append(comment([("act", act.id)]) + "\n## \(oneLine(act.title))")
             blocks.append(contentsOf: act.passages.map(markdown))
@@ -36,7 +43,7 @@ public enum ManuscriptCodec {
         let times = passage.sources.map { "\(Timecode.text($0.start))-\(Timecode.text($0.end))" }
         return comment([
             ("p", passage.id), ("rec", list(passage.sources.map(\.recordingID))), ("t", list(times)),
-            ("when", passage.when.map(token)),
+            ("when", passage.when.map(token)), ("chat", passage.isFromChat ? "yes" : nil),
         ]) + "\n" + escaped(passage.text)
     }
 
@@ -53,6 +60,7 @@ public enum ManuscriptCodec {
             case .none: return
             case .book: open.title = heading(text)
             case .author: open.author = text
+            case .rule: open.rules.append(text)
             case .act(let id): open.acts.append(Act(id: id, title: heading(text)))
             case .passage(var passage):
                 passage.text = text
@@ -78,10 +86,12 @@ public enum ManuscriptCodec {
                 section = .book
             } else if fields["author"] != nil {
                 section = .author
+            } else if fields["rule"] != nil {
+                section = .rule
             } else if let id = fields["act"] {
                 section = .act(id)
             } else if let id = fields["p"] {
-                var passage = Passage(id: id, when: fields["when"], text: "")
+                var passage = Passage(id: id, when: fields["when"], text: "", isFromChat: fields["chat"] != nil)
                 passage.sources = sources(fields)
                 section = .passage(passage)
             }
@@ -92,7 +102,7 @@ public enum ManuscriptCodec {
     }
 
     private enum Section {
-        case none, book, author, act(String), passage(Passage)
+        case none, book, author, rule, act(String), passage(Passage)
     }
 
     private static func comment(_ fields: [(String, String?)]) -> String {

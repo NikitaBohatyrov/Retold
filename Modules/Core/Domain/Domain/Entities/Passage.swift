@@ -20,12 +20,19 @@ public struct Passage: Identifiable, Hashable, Sendable {
     /// When the story happened, in the teller's own precision: `2003`, `2003-07` or `2003-summer`.
     public var when: String?
     public var text: String
+    /// Whether the person had it written or changed in the chat. Its text then says things its recordings do not, or
+    /// leaves out what they do say, and a retelling has to keep to that.
+    public var isFromChat: Bool
 
-    public init(id: String = ShortID.make("p"), source: Source? = nil, when: String? = nil, text: String) {
+    public init(
+        id: String = ShortID.make("p"), source: Source? = nil, when: String? = nil, text: String,
+        isFromChat: Bool = false
+    ) {
         self.id = id
         sources = source.map { [$0] } ?? []
         self.when = when
         self.text = text
+        self.isFromChat = isFromChat
     }
 
     /// The telling the passage began with, which is the one the reader hears.
