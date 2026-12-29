@@ -29,7 +29,11 @@ public struct WriteBookUseCase {
             onProgress(recording)
             var editor = ManuscriptEditor(book: draft, recordings: [recording])
             do {
-                try await finish(&editor, onDraft: onDraft) { WritingPrompt.adding(recording, to: $0.draft) }
+                try await finish(&editor, onDraft: onDraft) { editor in
+                    // A new task knows the book from its outline alone, whatever the one before it had read.
+                    editor.readable = []
+                    return WritingPrompt.adding(recording, to: editor.draft)
+                }
             } catch {
                 guard editor.draft != book else { throw error }
                 let rest = Unfinished(reason: WritingError(error), recordings: recordings[index...].map(\.id))
@@ -52,32 +56,39 @@ public struct WriteBookUseCase {
         guard !ids.isEmpty else { return Draft(book, from: book) }
         var editor = ManuscriptEditor(book: book, recordings: recordings, readable: ids)
         do {
-            try await finish(&editor, onDraft: onDraft) { editor in
+            try await finish(&editor, onDraft: onDraft, isDone: { ids.isSubset(of: $0.edited) }) { editor in
                 let left = ids.subtracting(editor.edited)
-                guard !left.isEmpty else { return nil }
+                editor.readable = left
                 return WritingPrompt.retelling(left, of: actID, in: editor.draft, tone: tone, recordings: recordings)
             }
         } catch {
             guard editor.draft != book else { throw error }
-            let rest = Unfinished(reason: WritingError(error), passages: ids.subtracting(editor.edited))
+            // The last answer can fail after the last passage was told.
+            let left = ids.subtracting(editor.edited)
+            let rest = left.isEmpty ? nil : Unfinished(reason: WritingError(error), passages: left)
             return Draft(editor.draft, from: book, unfinished: rest)
         }
         return Draft(editor.draft, from: book)
     }
 
     /// Runs a task until the AI says it is done. A long recording can take more steps than one task has, so the AI
-    /// goes on in a new one that starts from the draft, for as long as each brings the book further.
+    /// goes on in a new one that starts from the draft, for as long as each brings the book further. It does so too
+    /// when the AI says it is done and `isDone` finds that it left something out.
     private func finish(
         _ editor: inout ManuscriptEditor, onDraft: @escaping (Book) -> Void,
-        nextTask: (ManuscriptEditor) -> WritingTask?
+        isDone: ((ManuscriptEditor) -> Bool)? = nil, nextTask: (inout ManuscriptEditor) -> WritingTask
     ) async throws {
         for round in 1...Self.rounds {
-            guard let task = nextTask(editor) else { return }
+            let task = nextTask(&editor)
             let before = editor.draft
             do {
-                return try await run(task, with: &editor, onDraft: onDraft)
-            } catch WritingError.unfinished where round < Self.rounds && editor.draft != before {
-                continue
+                try await run(task, with: &editor, onDraft: onDraft)
+                // An AI that changes nothing more has decided that the rest can stay as it is.
+                if isDone?(editor) ?? true || editor.draft == before { return }
+                throw WritingError.unfinished
+            } catch WritingError.unfinished where editor.draft != before {
+                if isDone?(editor) == true { return }
+                if round == Self.rounds { throw WritingError.unfinished }
             }
         }
     }

@@ -45,7 +45,11 @@ public final class BookStore {
     }
 
     public func books(using recording: Recording.ID) -> [Book] {
-        books.filter { $0.recordingIDs.contains(recording) }
+        books.filter { book in
+            // A recording that was worked in only halfway is not among the book's own yet.
+            book.recordingIDs.contains(recording)
+                || book.passages.contains { $0.sources.contains { $0.recordingID == recording } }
+        }
     }
 
     public subscript(id: Book.ID) -> Book? {

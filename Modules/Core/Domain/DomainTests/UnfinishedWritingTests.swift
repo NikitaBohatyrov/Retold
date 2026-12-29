@@ -100,6 +100,56 @@ struct UnfinishedWritingTests {
         #expect(draft.changes.map(\.id) == ["p-stairs"])
     }
 
+    @Test func theNextTaskReadsAPassageAgainBeforeItEdits() async throws {
+        var rounds = 0
+        let assistant = PlayedWritingAssistant { _, onTool in
+            rounds += 1
+            if rounds == 1 {
+                _ = try onTool("read_passages", ToolArguments(["ids": "p-stairs"]))
+                _ = try onTool("add_act", ToolArguments(["title": "More"]))
+                throw WritingError.unfinished
+            }
+            #expect(throws: WritingError.badArguments("Read passage p-stairs with read_passages before you edit it.")) {
+                try onTool("edit_passage", ToolArguments(["id": "p-stairs", "text": "Short."]))
+            }
+            return "Done"
+        }
+
+        _ = try await WriteBookUseCase(assistant: assistant).add([stories[0]], to: SampleStories.book)
+
+        #expect(rounds == 2)
+    }
+
+    @Test func aRetellingWhoseLastAnswerFailsIsFinished() async throws {
+        let assistant = PlayedWritingAssistant { _, onTool in
+            for id in ["p-stairs", "p-fog"] {
+                _ = try onTool("edit_passage", ToolArguments(["id": id, "text": "Retold."]))
+            }
+            throw WritingError.offline
+        }
+
+        let draft = try await WriteBookUseCase(assistant: assistant)
+            .retell("a-light", of: SampleStories.book, in: .direct, recordings: stories)
+
+        #expect(draft.unfinished == nil)
+        #expect(draft.changes.count == 2)
+    }
+
+    @Test func aRetellingThatLeavesPassagesOutGoesOnWithThem() async throws {
+        let assistant = PlayedWritingAssistant { task, onTool in
+            let id = task.prompt.contains("p-stairs, p-fog") ? "p-stairs" : "p-fog"
+            _ = try onTool("edit_passage", ToolArguments(["id": id, "text": "Retold."]))
+            return "Done"
+        }
+
+        let draft = try await WriteBookUseCase(assistant: assistant)
+            .retell("a-light", of: SampleStories.book, in: .direct, recordings: stories)
+
+        #expect(assistant.tasks.count == 2)
+        #expect(draft.unfinished == nil)
+        #expect(draft.changes.count == 2)
+    }
+
     @Test func longWorkGetsMoreSteps() async throws {
         let assistant = PlayedWritingAssistant { _, _ in "Done" }
         var long = stories[0]

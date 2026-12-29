@@ -97,6 +97,30 @@ extension AIConnectAssistantTests {
         #expect(try await assistant.page("return String((await fetchReal('/callback.html')).status)") == "200")
     }
 
+    @Test(.timeLimit(.minutes(1))) func anAddressThatOnlySeemsToAnswerIsReplacedToo() async throws {
+        let assistant = PlayedPage.assistant(answer: "() => say('Done')")
+        try await assistant.start()
+        let first = try #require(assistant.listener)
+
+        NotificationCenter.default.post(name: UIApplication.willEnterForegroundNotification, object: nil)
+        while assistant.listener == nil { try await Task.sleep(for: .milliseconds(10)) }
+
+        #expect(assistant.listener !== first)
+        #expect(try await assistant.page("return String((await fetchReal('/callback.html')).status)") == "200")
+    }
+
+    @Test func aPageLostInTheBackgroundComesBackAtANewAddress() async throws {
+        let assistant = PlayedPage.assistant(answer: "() => say('Done')")
+        try await assistant.start()
+        let first = try #require(assistant.listener)
+
+        assistant.webViewWebContentProcessDidTerminate(assistant.webView)
+        NotificationCenter.default.post(name: UIApplication.willEnterForegroundNotification, object: nil)
+
+        #expect(try await assistant.run(WritingTask(system: "", prompt: "Write"), onTool: { _, _ in "" }) == "Done")
+        #expect(assistant.listener !== first)
+    }
+
     @Test func aPageThatWasLostIsLoadedAgain() async throws {
         let assistant = PlayedPage.assistant(answer: "() => say('Done')")
         try await assistant.start()

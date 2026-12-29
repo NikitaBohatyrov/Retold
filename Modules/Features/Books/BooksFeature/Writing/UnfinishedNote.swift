@@ -6,15 +6,18 @@ struct UnfinishedNote: View {
     let text: String
     /// Set when the account is what the rest waits for.
     let onConnect: (() -> Void)?
+    @Environment(\.verticalSizeClass) private var height
 
     var body: some View {
         ViewThatFits(in: .vertical) {
             content
-            ScrollView { content }
+            ScrollView { content }.scrollIndicatorsFlash(onAppear: true)
         }
-        .frame(maxWidth: 520, maxHeight: 300)
+        .frame(maxWidth: 520, maxHeight: height == .compact ? 130 : 300)
         .fixedSize(horizontal: false, vertical: true)
         .glassEffect(in: .rect(cornerRadius: 24))
+        // It takes the place of the progress, which nobody listening would otherwise notice.
+        .onAppear { AccessibilityNotification.Announcement(text).post() }
     }
 
     private var content: some View {

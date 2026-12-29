@@ -75,6 +75,8 @@ public final class AIConnectAssistant: NSObject, WritingAssistant {
             try await task.value
         } catch {
             starting = nil
+            // The next try gets a new address too, in case this one is why the page did not load.
+            closeAddress()
             throw error
         }
     }
@@ -164,12 +166,16 @@ public final class AIConnectAssistant: NSObject, WritingAssistant {
     /// iOS takes a listening socket away from an app it suspends, and does not always say so. A reader who left for
     /// Mail to get a sign-in code would come back to an address that no longer answers.
     @objc private func cameToForeground() {
+        closeAddress()
         guard starting != nil else { return }
-        listener?.cancel()
-        listener = nil
         Task {
             do { try await serve() } catch { log.error("The AI page's address is gone: \(error)") }
         }
+    }
+
+    private func closeAddress() {
+        listener?.cancel()
+        listener = nil
     }
 
     private func loadPage() async throws {

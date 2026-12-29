@@ -7,7 +7,7 @@ struct ManuscriptEditor {
     private let original: Book
     private let recordings: [Recording.ID: Recording]
     /// The passages the AI has read in full. It may edit only these, never one it knows from the outline alone.
-    private var readable: Set<Passage.ID>
+    var readable: Set<Passage.ID>
     /// The passages it has rewritten.
     private(set) var edited: Set<Passage.ID> = []
 
