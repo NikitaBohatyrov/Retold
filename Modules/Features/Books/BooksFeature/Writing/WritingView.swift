@@ -41,9 +41,9 @@ struct WritingView: View {
                 Text(message)
             } actions: {
                 if needsAccount {
-                    Button("Connect your AI", action: viewModel.connect).buttonStyle(.glassProminent)
+                    Button("Connect your AI", action: viewModel.connect).mainButton()
                 } else {
-                    Button("Try again", action: viewModel.retry).buttonStyle(.glassProminent)
+                    Button("Try again", action: viewModel.retry).mainButton()
                 }
                 Button("Close", action: viewModel.close).buttonStyle(.glass)
             }
@@ -75,7 +75,7 @@ struct WritingView: View {
                     if viewModel.canCompare {
                         Toggle("Before", isOn: $viewModel.showsBefore).toggleStyle(.button).buttonStyle(.glass)
                     }
-                    Button("Keep") { Task { await viewModel.keep() } }.buttonStyle(.glassProminent)
+                    Button("Keep") { Task { await viewModel.keep() } }.mainButton()
                 }
                 .controlSize(.large)
             }

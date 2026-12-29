@@ -27,7 +27,7 @@ struct ToneDemo: View {
     private var decision: some View {
         HStack(spacing: Spacing.xs) {
             Button("Put back") { shown = kept }.buttonStyle(.glass)
-            Button("Keep") { kept = shown }.buttonStyle(.glassProminent).foregroundStyle(.white)
+            Button("Keep") { kept = shown }.mainButton()
         }
     }
 }

@@ -29,7 +29,7 @@ struct ShelfView: View {
                 } description: {
                     Text("Pick some recordings and Retold works them into chapters.")
                 } actions: {
-                    Button("New book", action: onNew).buttonStyle(.glassProminent)
+                    Button("New book", action: onNew).mainButton()
                 }
             }
         }

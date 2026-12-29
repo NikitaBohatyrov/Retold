@@ -29,7 +29,7 @@ struct RecorderView: View {
                     )
                     .buttonStyle(.glass)
                     Button("Finish", systemImage: "checkmark") { Task { await viewModel.finish() } }
-                        .buttonStyle(.glassProminent)
+                        .mainButton()
                 }
                 .controlSize(.extraLarge)
                 .disabled(!viewModel.isActive)

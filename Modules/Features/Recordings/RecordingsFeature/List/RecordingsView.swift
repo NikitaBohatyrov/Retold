@@ -47,7 +47,7 @@ struct RecordingsView: View {
             } description: {
                 Text("Start anywhere: a house you lived in, someone you miss, the day everything changed.")
             } actions: {
-                Button("Record a story", action: viewModel.record).buttonStyle(.glassProminent)
+                Button("Record a story", action: viewModel.record).mainButton()
             }
         } else if viewModel.rows.isEmpty, viewModel.isLoaded {
             ContentUnavailableView.search

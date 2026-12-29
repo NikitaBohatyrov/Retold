@@ -81,7 +81,7 @@ struct OnboardingView: View {
             } label: {
                 Text(step == .connect ? "Start" : "Continue").frame(minWidth: 96)
             }
-            .buttonStyle(.glassProminent)
+            .mainButton()
         }
         .controlSize(.large)
         .padding(.horizontal, Spacing.l).padding(.bottom, Spacing.s)
