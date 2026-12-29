@@ -7,5 +7,6 @@ public enum DomainError: Error, Equatable, Sendable {
     case recordingFailed
     case languageNotSupported
     case transcriptionFailed
+    case speechModelMissing
     case nothingHeard
 }

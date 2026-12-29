@@ -12,7 +12,8 @@ struct RecordingRow: View {
         let length: String
         let spokenLength: String
         let bookCount: Int
-        let isWorking: Bool
+        /// What is being done with it now.
+        let work: String?
         let failure: String?
     }
 
@@ -22,8 +23,8 @@ struct RecordingRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             Text(row.title).font(.system(.title3, design: .serif)).foregroundStyle(.primary)
-            if row.isWorking {
-                Label { Text("Listening to it…") } icon: { ProgressView() }
+            if let work = row.work {
+                Label { Text(work) } icon: { ProgressView() }
                     .font(.subheadline).foregroundStyle(.secondary)
             } else if let failure = row.failure {
                 Text(failure).font(.subheadline).foregroundStyle(.secondary)

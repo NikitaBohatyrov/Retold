@@ -1,4 +1,5 @@
 import BooksFeature
+import OnboardingFeature
 import RecordingsFeature
 import SwiftUI
 
@@ -6,6 +7,14 @@ struct RootView: View {
     @Bindable var coordinator: AppCoordinator
 
     var body: some View {
+        if let onboarding = coordinator.onboarding {
+            OnboardingFlowView(coordinator: onboarding)
+        } else {
+            tabs
+        }
+    }
+
+    private var tabs: some View {
         TabView(selection: $coordinator.tab) {
             Tab("Recordings", systemImage: "waveform", value: .recordings) {
                 RecordingsFlowView(coordinator: coordinator.recordings)

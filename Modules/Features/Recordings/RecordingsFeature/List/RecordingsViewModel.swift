@@ -30,11 +30,13 @@ final class RecordingsViewModel {
 
     @ObservationIgnored private let store: RecordingStore
     @ObservationIgnored private let bookStore: BookStore
+    @ObservationIgnored private let speech: SpeechSetup
     @ObservationIgnored private let outputs: Outputs
 
-    init(store: RecordingStore, books: BookStore, outputs: Outputs) {
+    init(store: RecordingStore, books: BookStore, speech: SpeechSetup, outputs: Outputs) {
         self.store = store
         bookStore = books
+        self.speech = speech
         self.outputs = outputs
     }
 
@@ -49,7 +51,8 @@ final class RecordingsViewModel {
                 day: recording.createdAt.formatted(.relative(presentation: .named)),
                 length: recording.duration.clock, spokenLength: recording.duration.spokenDuration,
                 bookCount: bookStore.books(using: recording.id).count,
-                isWorking: store.working.contains(recording.id), failure: store.failures[recording.id]?.explanation
+                work: store.working.contains(recording.id) ? work(on: recording) : nil,
+                failure: store.failures[recording.id]?.explanation
             )
         }
     }
@@ -98,6 +101,13 @@ final class RecordingsViewModel {
     func delete() async {
         await attempt { try await store.delete(toDelete) }
         selection.subtract(toDelete)
+    }
+
+    private func work(on recording: Recording) -> String {
+        if recording.stage == .recorded, recording.language == speech.language, case .preparing(let share) = speech.phase {
+            return String(localized: "Downloading the speech model, \(share.formatted(.percent.precision(.fractionLength(0))))")
+        }
+        return String(localized: "Listening to it…")
     }
 
     /// Oldest first, the order the stories were told in.

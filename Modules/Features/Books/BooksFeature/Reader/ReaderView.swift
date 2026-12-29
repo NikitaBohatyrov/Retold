@@ -28,13 +28,17 @@ struct ReaderView: View {
 
     private func controls(_ book: Book) -> some View {
         HStack {
-            Button("Close", systemImage: "xmark", action: viewModel.close)
+            Button(action: viewModel.close) { icon("Close", "xmark") }
             Spacer()
-            Menu("Book", systemImage: "ellipsis") { menu(book) }
+            Menu { menu(book) } label: { icon("Book", "ellipsis") }.menuStyle(.button)
         }
-        .labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
-        .padding(.horizontal, Spacing.m)
+        .labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle)
+        .padding(.horizontal, Spacing.m).padding(.top, Spacing.s)
         .opacity(viewModel.isOpen ? 1 : 0)
+    }
+
+    private func icon(_ title: LocalizedStringKey, _ image: String) -> some View {
+        Label(title, systemImage: image).frame(width: 28, height: 32)
     }
 
     @ViewBuilder private func menu(_ book: Book) -> some View {

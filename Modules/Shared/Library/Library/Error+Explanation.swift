@@ -10,9 +10,11 @@ extension Error {
         case DomainError.recordingFailed:
             String(localized: "The recording stopped. Check that no other app is using the microphone.")
         case DomainError.transcriptionFailed:
+            String(localized: "This recording couldn't be written down. The sound is safe, so you can try again.")
+        case DomainError.speechModelMissing:
             String(localized: """
-            This recording couldn't be written down. It is safe. Check that you're online, since the first \
-            transcription in a language downloads its speech model.
+            The speech model for this language isn't on this iPhone yet. The recording is safe. Go online and try \
+            again.
             """)
         case DomainError.languageNotSupported:
             String(localized: "This iPhone can't transcribe that language yet. The recording is safe.")

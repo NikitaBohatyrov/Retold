@@ -61,7 +61,7 @@ struct RecordingsView: View {
                     viewModel.isSelecting ? "Done" : "Select",
                     systemImage: viewModel.isSelecting ? "checkmark" : "checklist"
                 ) {
-                    withAnimation { viewModel.isSelecting.toggle() }
+                    withAnimation(Motion.layout) { viewModel.isSelecting.toggle() }
                 }
             }
         }

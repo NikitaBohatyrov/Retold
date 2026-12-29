@@ -54,6 +54,17 @@ struct PaginatorTests {
         #expect(PageStyle.print.textHeight - used < PageStyle.print.lineHeight)
     }
 
+    @Test(arguments: 60..<90) func noLastLineStandsAloneOnAPage(words: Int) {
+        var book = Book.fixture
+        book.acts = [Act(id: "a", title: "One", passages: [
+            Passage(id: "p", text: Array(repeating: "harbour", count: words * 4).joined(separator: " ")),
+        ])]
+
+        let pages = Paginator(style: .print).layOut(book)
+
+        #expect(Self.blocks(pages[pages.count - 1]).allSatisfy { $0.lines.count > 1 })
+    }
+
     private static func blocks(_ page: BookPage) -> [BookPage.Block] {
         if case .text(_, let blocks) = page.content { blocks } else { [] }
     }

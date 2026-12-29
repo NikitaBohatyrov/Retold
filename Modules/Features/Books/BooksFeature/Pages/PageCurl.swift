@@ -3,9 +3,12 @@ import SwiftUI
 /// UIKit's page turn, which SwiftUI has no version of. Pages slide instead when the reader asked for less motion.
 struct PageCurl<Page: View>: UIViewControllerRepresentable {
     let pageCount: Int
-    @Binding var current: Int
+    /// The page to show, or the left one of a spread. It is a value and not a binding, because a binding would tell the
+    /// controller of an old layout about pages only the new one has.
+    let current: Int
     let isSpread: Bool
     let curls: Bool
+    let onTurn: (Int) -> Void
     @ViewBuilder let page: (Int) -> Page
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -60,11 +63,13 @@ struct PageCurl<Page: View>: UIViewControllerRepresentable {
         }
 
         func show(_ index: Int, in controller: UIPageViewController, animated: Bool) {
+            let indices = parent.isSpread ? [index, index + 1] : [index]
+            // The controller aborts the app when it gets fewer pages than its spine needs.
+            guard indices.allSatisfy((0..<parent.pageCount).contains) else { return }
             let direction: UIPageViewController.NavigationDirection = index < shown ? .reverse : .forward
             shown = index
-            let indices = parent.isSpread ? [index, index + 1] : [index]
             controller.setViewControllers(
-                indices.filter { $0 < parent.pageCount }.map(self.controller), direction: direction, animated: animated
+                indices.map(self.controller), direction: direction, animated: animated
             )
         }
 
@@ -86,7 +91,7 @@ struct PageCurl<Page: View>: UIViewControllerRepresentable {
         ) {
             guard completed, let page = controller.viewControllers?.first as? PageHost else { return }
             shown = page.index
-            parent.current = page.index
+            parent.onTurn(page.index)
         }
 
         private func neighbour(of page: UIViewController, by step: Int) -> UIViewController? {

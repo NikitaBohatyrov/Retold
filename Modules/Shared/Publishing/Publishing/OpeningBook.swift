@@ -1,23 +1,36 @@
-import Publishing
 import SwiftUI
 
 /// A book between closed on the table and open at a page. The cover swings on its spine while the book grows to fill
 /// the screen. In a spread the inside of the cover becomes the left page.
-struct OpeningBook<Cover: View, Left: View, Right: View>: View, Animatable {
-    var openness: Double
-    let space: CGSize
-    let page: CGSize
-    let isSpread: Bool
-    @ViewBuilder let cover: Cover
-    @ViewBuilder let left: Left
-    @ViewBuilder let right: Right
+public struct OpeningBook<Cover: View, Left: View, Right: View>: View, Animatable {
+    private var openness: Double
+    private let space: CGSize
+    private let page: CGSize
+    private let isSpread: Bool
+    private let cover: Cover
+    private let left: Left
+    private let right: Right
 
-    var animatableData: Double {
+    /// `openness` goes from 0, closed, to 1, open. `page` is the size of one page in `space`.
+    public init(
+        openness: Double, space: CGSize, page: CGSize, isSpread: Bool, @ViewBuilder cover: () -> Cover,
+        @ViewBuilder left: () -> Left, @ViewBuilder right: () -> Right
+    ) {
+        self.openness = openness
+        self.space = space
+        self.page = page
+        self.isSpread = isSpread
+        self.cover = cover()
+        self.left = left()
+        self.right = right()
+    }
+
+    public var animatableData: Double {
         get { openness }
         set { openness = newValue }
     }
 
-    var body: some View {
+    public var body: some View {
         let closed = closedFrame
         let frame = frame(from: closed)
         ZStack(alignment: .topLeading) {

@@ -33,6 +33,13 @@
     {
       "target": {
         "containerPath": "container:Modules",
+        "identifier": "LibraryTests",
+        "name": "LibraryTests"
+      }
+    },
+    {
+      "target": {
+        "containerPath": "container:Modules",
         "identifier": "RecordingsFeatureTests",
         "name": "RecordingsFeatureTests"
       }

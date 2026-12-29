@@ -25,8 +25,12 @@ let package = Package(
     platforms: [.iOS("26.1")],
     products: [
         "Domain", "Navigation", "DataLayer", "AIConnect", "Library", "DesignSystem", "PreviewSupport",
-        "Publishing", "RecordingsFeature", "BooksFeature",
+        "Publishing", "RecordingsFeature", "BooksFeature", "OnboardingFeature",
     ].map { .library(name: $0, targets: [$0]) },
+    dependencies: [
+        // Whisper, for the languages Apple's speech model doesn't cover.
+        .package(url: "https://github.com/argmaxinc/argmax-oss-swift", .upToNextMinor(from: "1.2.0")),
+    ],
     targets: [
         // MARK: Core
         // Stories, books, the manuscript format and the AI's editing rules.
@@ -39,7 +43,10 @@ let package = Package(
 
         // MARK: Shared
         // Files, microphone, playback, transcription and summaries.
-        .target(name: "DataLayer", dependencies: ["Domain"], path: "Shared/DataLayer/DataLayer", swiftSettings: logic),
+        .target(
+            name: "DataLayer", dependencies: ["Domain", .product(name: "WhisperKit", package: "argmax-oss-swift")],
+            path: "Shared/DataLayer/DataLayer", swiftSettings: logic
+        ),
         .testTarget(
             name: "DataLayerTests", dependencies: ["DataLayer", "Domain", "PreviewSupport"],
             path: "Shared/DataLayer/DataLayerTests", swiftSettings: logic
@@ -52,6 +59,10 @@ let package = Package(
         ),
         // The recordings and books in memory, which every feature reads.
         .target(name: "Library", dependencies: ["Domain"], path: "Shared/Library/Library", swiftSettings: interface),
+        .testTarget(
+            name: "LibraryTests", dependencies: ["Library", "PreviewSupport"], path: "Shared/Library/LibraryTests",
+            swiftSettings: interface
+        ),
         .target(
             name: "DesignSystem", path: "Shared/DesignSystem/DesignSystem", resources: [.process("Resources")],
             swiftSettings: interface
@@ -82,6 +93,11 @@ let package = Package(
         .testTarget(
             name: "BooksFeatureTests", dependencies: ["BooksFeature", "PreviewSupport"],
             path: "Features/Books/BooksFeatureTests", swiftSettings: interface
+        ),
+        // What the app does, shown on one small story, while the speech model downloads.
+        .target(
+            name: "OnboardingFeature", dependencies: ["Library", "DesignSystem", "Publishing"],
+            path: "Features/Onboarding/OnboardingFeature", swiftSettings: interface
         ),
 
         // MARK: Tools

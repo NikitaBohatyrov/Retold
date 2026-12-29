@@ -13,7 +13,7 @@ struct AppContainer {
     let player: any VoicePlayer
     let write: WriteBookUseCase
     let aiConnect: AIConnectAssistant
-    let languages: () async -> [String]
+    let speech: SpeechSetup
 
     static func make() -> AppContainer {
         #if DEBUG
@@ -25,13 +25,14 @@ struct AppContainer {
     private static func live() -> AppContainer {
         let repository = LiveRecordingRepository()
         let aiConnect = makeAIConnect()
+        let transcription = DeviceTranscription()
         return AppContainer(
             recordings: RecordingStore(repository: repository, process: ProcessRecordingUseCase(
-                repository: repository, transcriber: SpeechTranscription(), digester: OnDeviceDigester()
+                repository: repository, transcriber: transcription, digester: OnDeviceDigester()
             )),
             books: BookStore(repository: LiveBookRepository()),
             recorder: LiveVoiceRecorder(), player: LiveVoicePlayer(), write: WriteBookUseCase(assistant: aiConnect),
-            aiConnect: aiConnect, languages: SpeechTranscription.languages
+            aiConnect: aiConnect, speech: SpeechSetup(models: transcription)
         )
     }
 
@@ -54,7 +55,7 @@ struct AppContainer {
             books: BookStore(repository: InMemoryBookRepository([SampleStories.book])),
             recorder: PlayedVoiceRecorder(), player: PlayedVoicePlayer(),
             write: WriteBookUseCase(assistant: isPlayed ? SampleStories.assistant() : aiConnect),
-            aiConnect: aiConnect, languages: { ["en-GB", "uk-UA"] }
+            aiConnect: aiConnect, speech: SpeechSetup(models: PlayedSpeechModels())
         )
     }
     #endif

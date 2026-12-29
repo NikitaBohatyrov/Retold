@@ -48,7 +48,10 @@ public nonisolated struct Paginator: Sendable {
             var start = 0
             while start < typeset.lineCount {
                 if linesLeft < 2, !blocks.isEmpty { turnPage() }
-                let range = start..<min(typeset.lineCount, start + linesLeft)
+                var end = min(typeset.lineCount, start + linesLeft)
+                // A last line never stands alone at the top of a page.
+                if typeset.lineCount - end == 1, end - start > 2 { end -= 1 }
+                let range = start..<end
                 blocks.append(BookPage.Block(
                     passageID: passage.id, text: typeset.text(of: range), passage: text, lines: range
                 ))

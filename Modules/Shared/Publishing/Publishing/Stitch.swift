@@ -14,7 +14,7 @@ struct Stitch: View {
             }
             .trim(from: 0, to: isActive ? 1 : min(1, 22 / max(22, proxy.size.height)))
             .stroke(Color.thread, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [7, 6]))
-            .animation(reduceMotion ? nil : .smooth(duration: 0.6), value: isActive)
+            .animation(reduceMotion ? nil : Motion.sew, value: isActive)
         }
         .frame(width: 4)
         .accessibilityHidden(true)

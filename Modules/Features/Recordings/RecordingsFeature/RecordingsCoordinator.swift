@@ -11,17 +11,17 @@ public final class RecordingsCoordinator {
         let books: BookStore
         let recorder: any VoiceRecorder
         let player: any VoicePlayer
-        let languages: () async -> [String]
+        let speech: SpeechSetup
 
         public init(
             recordings: RecordingStore, books: BookStore, recorder: any VoiceRecorder, player: any VoicePlayer,
-            languages: @escaping () async -> [String]
+            speech: SpeechSetup
         ) {
             self.recordings = recordings
             self.books = books
             self.recorder = recorder
             self.player = player
-            self.languages = languages
+            self.speech = speech
         }
     }
 
@@ -54,7 +54,7 @@ public final class RecordingsCoordinator {
 
     func root() -> some View {
         RecordingsView(viewModel: RecordingsViewModel(
-            store: dependencies.recordings, books: dependencies.books,
+            store: dependencies.recordings, books: dependencies.books, speech: dependencies.speech,
             outputs: .init(
                 onRecord: { [weak self] in self?.record() },
                 onOpen: { [weak self] in self?.router.push(.detail($0)) },
@@ -76,7 +76,7 @@ public final class RecordingsCoordinator {
             NavigationStack {
                 RecorderView(viewModel: RecorderViewModel(
                     recorder: dependencies.recorder, store: dependencies.recordings,
-                    loadLanguages: dependencies.languages, onDone: { [weak self] in self?.router.dismiss() }
+                    speech: dependencies.speech, onDone: { [weak self] in self?.router.dismiss() }
                 ))
             }
         }

@@ -2,6 +2,7 @@ import AIConnect
 import BooksFeature
 import Domain
 import Observation
+import OnboardingFeature
 import RecordingsFeature
 import SwiftUI
 
@@ -16,7 +17,7 @@ final class AppCoordinator {
     @ObservationIgnored private(set) lazy var recordings = RecordingsCoordinator(
         dependencies: .init(
             recordings: container.recordings, books: container.books, recorder: container.recorder,
-            player: container.player, languages: container.languages
+            player: container.player, speech: container.speech
         ),
         outputs: .init(
             onMakeBook: { [weak self] recordings in
@@ -37,8 +38,32 @@ final class AppCoordinator {
         }
     ))
 
-    init(container: AppContainer) {
+    private static let onboardingKey = "hasSeenOnboarding"
+    /// The introduction, until it has been seen once.
+    private(set) var onboarding: OnboardingCoordinator?
+
+    init(container: AppContainer, defaults: UserDefaults = .standard) {
         self.container = container
+        guard Self.showsOnboarding(defaults) else { return }
+        let assistant = container.aiConnect
+        onboarding = OnboardingCoordinator(
+            speech: container.speech, isAIConnected: { assistant.connection.canAnswer },
+            connectAI: { AnyView(ConnectAIView(assistant: assistant, onDone: $0)) },
+            onDone: { [weak self] in
+                defaults.set(true, forKey: Self.onboardingKey)
+                self?.onboarding = nil
+            }
+        )
+    }
+
+    /// Sample launches go straight to the app, unless `-onboarding` asks for the introduction.
+    private static func showsOnboarding(_ defaults: UserDefaults) -> Bool {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-onboarding") { return true }
+        if arguments.contains("-mock") { return false }
+        #endif
+        return !defaults.bool(forKey: onboardingKey)
     }
 
     func record() {

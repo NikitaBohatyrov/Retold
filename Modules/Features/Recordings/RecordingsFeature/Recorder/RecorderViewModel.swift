@@ -5,43 +5,36 @@ import Observation
 
 @Observable
 final class RecorderViewModel {
-    struct Language: Identifiable, Hashable {
-        let id: String
-        let name: String
-    }
-
-    private static let languageKey = "recordingLanguage"
-
-    var language: String {
-        didSet { UserDefaults.standard.set(language, forKey: Self.languageKey) }
-    }
     var isShowingError = false
     private(set) var error = ""
-    private(set) var languages: [Language] = []
     let prompt: String
 
     @ObservationIgnored private let id = ShortID.make("r")
     @ObservationIgnored private let startedAt = Date.now
     @ObservationIgnored private let recorder: any VoiceRecorder
     @ObservationIgnored private let store: RecordingStore
-    @ObservationIgnored private let loadLanguages: () async -> [String]
+    @ObservationIgnored private let speech: SpeechSetup
     @ObservationIgnored private let onDone: () -> Void
 
     init(
-        recorder: any VoiceRecorder, store: RecordingStore, loadLanguages: @escaping () async -> [String],
-        onDone: @escaping () -> Void
+        recorder: any VoiceRecorder, store: RecordingStore, speech: SpeechSetup, onDone: @escaping () -> Void
     ) {
         self.recorder = recorder
         self.store = store
-        self.loadLanguages = loadLanguages
+        self.speech = speech
         self.onDone = onDone
-        language = UserDefaults.standard.string(forKey: Self.languageKey) ?? Locale.current.identifier(.bcp47)
         prompt = [
             String(localized: "What did your childhood home smell like?"),
             String(localized: "Who taught you something you still use?"),
             String(localized: "Tell me about a day that changed everything."),
             String(localized: "What do you miss that no longer exists?"),
         ].randomElement() ?? ""
+    }
+
+    var languages: [SpeechSetup.Language] { speech.languages }
+    var language: String {
+        get { speech.language }
+        set { speech.language = newValue }
     }
 
     var levels: [Double] { recorder.levels }
@@ -56,9 +49,7 @@ final class RecorderViewModel {
             self.error = error.explanation
             isShowingError = true
         }
-        languages = (Set(await loadLanguages()).union([language])).map {
-            Language(id: $0, name: Locale.current.localizedString(forIdentifier: $0) ?? $0)
-        }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        await speech.loadLanguages()
     }
 
     func togglePause() {
@@ -69,6 +60,8 @@ final class RecorderViewModel {
     func finish() async {
         let recording = Recording(id: id, createdAt: startedAt, duration: recorder.stop(), language: language)
         onDone()
+        // Shows the download, if there is one. The transcriber waits for the same model.
+        Task { [speech] in await speech.prepare() }
         do {
             try await store.add(recording)
         } catch {

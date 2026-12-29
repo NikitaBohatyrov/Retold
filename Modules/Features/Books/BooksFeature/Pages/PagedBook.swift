@@ -1,3 +1,4 @@
+import DesignSystem
 import Domain
 import Publishing
 import SwiftUI
@@ -23,6 +24,8 @@ struct PagedBook: View {
     /// 0 with the cover closed, 1 with the book open.
     @State private var openness = 0.0
     @State private var hasOpened = false
+    /// Counts the pages turned by hand, which are the only ones to feel.
+    @State private var turns = 0
     @ScaledMetric(relativeTo: .body) private var bodySize = 18
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -31,16 +34,15 @@ struct PagedBook: View {
             let space = space(proxy)
             ZStack {
                 Color(purpose == .printing ? .secondarySystemBackground : .systemBackground)
-                if !layout.pages.isEmpty, let style = layout.style {
-                    if opening == nil || hasOpened {
-                        PageCurl(
-                            pageCount: layout.pages.count, current: $layout.current, isSpread: layout.isSpread,
-                            curls: !reduceMotion
-                        ) { page($0, style: style, space: space) }
-                            .id(layout.version)
-                    } else {
-                        cover(style: style, space: space)
-                    }
+                // It stays under the pages once they are open. A cover that came back only to close would be new on
+                // screen, with nothing to move from.
+                if opening != nil { cover(space: space) }
+                if opening == nil || hasOpened, !layout.pages.isEmpty, let style = layout.style {
+                    PageCurl(
+                        pageCount: layout.pages.count, current: layout.current, isSpread: layout.isSpread,
+                        curls: !reduceMotion, onTurn: turn
+                    ) { page($0, style: style, space: space) }
+                        .id(layout.version)
                 }
             }
             .ignoresSafeArea()
@@ -49,6 +51,7 @@ struct PagedBook: View {
                 open()
             }
         }
+        .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: turns)
         .onChange(of: layout.current) { place = layout.visible.first ?? place }
         .onChange(of: place) { layout.open(place) }
         .onChange(of: opening?.isOpen) { _, isOpen in
@@ -92,29 +95,36 @@ struct PagedBook: View {
         }
     }
 
-    private func cover(style: PageStyle, space: PageSpace) -> some View {
-        OpeningBook(openness: openness, space: space.size, page: style.size, isSpread: layout.isSpread) {
+    private func cover(space: PageSpace) -> some View {
+        let style = space.style
+        return OpeningBook(openness: openness, space: space.size, page: style.size, isSpread: space.isSpread) {
             CoverView(book: book, photo: photo).clipShape(.rect(cornerRadius: 4))
         } left: {
-            if layout.isSpread { page(layout.current, style: style, space: space) } else { Color.page }
+            Color.page.overlay { if space.isSpread { page(layout.current, style: style, space: space) } }
         } right: {
-            page(layout.current + (layout.isSpread ? 1 : 0), style: style, space: space)
+            Color.page.overlay { page(layout.current + (space.isSpread ? 1 : 0), style: style, space: space) }
         }
     }
 
+    private func turn(to page: Int) {
+        layout.current = page
+        turns += 1
+    }
+
     private func open() {
-        guard opening?.isOpen == true, !hasOpened else { return }
-        // The book first arrives from the shelf, closed.
-        withAnimation(reduceMotion ? nil : .smooth(duration: 1).delay(0.35)) {
+        guard opening?.isOpen == true, openness == 0 else { return }
+        // The delay lets the closed book arrive from the shelf first.
+        withAnimation(reduceMotion ? nil : Motion.openBook.delay(0.45)) {
             openness = 1
         } completion: {
-            hasOpened = true
+            // Closing the book halfway also ends this animation.
+            if openness == 1 { hasOpened = true }
         }
     }
 
     private func close() {
         hasOpened = false
-        withAnimation(reduceMotion ? nil : .smooth(duration: 0.6)) {
+        withAnimation(reduceMotion ? nil : Motion.closeBook) {
             openness = 0
         } completion: {
             opening?.onClosed()
