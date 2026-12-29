@@ -129,7 +129,6 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Retold;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Retold records the stories you tell so they can become your book.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Retold turns your recordings into text on this iPhone.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -155,7 +154,6 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Retold;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Retold records the stories you tell so they can become your book.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Retold turns your recordings into text on this iPhone.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";

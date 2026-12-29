@@ -57,7 +57,9 @@ struct OnboardingCoordinatorTests {
 
     @Test func aFailedDownloadStopsNobodyAndIsTriedAgainOnTheNextWayPast() async throws {
         var isDone = false
-        let coordinator = makeCoordinator(models: FailingOnceSpeechModels()) { isDone = true }
+        let coordinator = makeCoordinator(
+            models: PlayedSpeechModels(step: .zero, failures: [DomainError.speechModelMissing])
+        ) { isDone = true }
         coordinator.skip()
         try await #require(coordinator.preparation).value
         #expect(coordinator.speech.phase == .failed)
@@ -72,7 +74,6 @@ struct OnboardingCoordinatorTests {
         #expect(isDone)
     }
 
-    /// Russian is the language that needs a download.
     private func makeCoordinator(
         models: any SpeechModels = PlayedSpeechModels(step: .zero), onDone: @escaping () -> Void = {}
     ) -> OnboardingCoordinator {

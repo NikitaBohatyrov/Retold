@@ -26,6 +26,8 @@ struct RootView: View {
         .tabViewBottomAccessory(isEnabled: !coordinator.recordings.isSelecting) {
             Button("Record a story", systemImage: "mic.fill", action: coordinator.record)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // The bar keeps its height at every text size. A long press shows the words large.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge).accessibilityShowsLargeContentViewer()
         }
     }
 }

@@ -14,7 +14,7 @@ public final class SpeechSetup {
     public enum Phase: Equatable {
         case checking
         /// The model still has to be downloaded.
-        case missing(megabytes: Int?)
+        case missing(megabytes: Int)
         /// The share that is downloaded. At 1 the model is being fitted to the device, which can take a minute.
         case preparing(Double)
         case ready

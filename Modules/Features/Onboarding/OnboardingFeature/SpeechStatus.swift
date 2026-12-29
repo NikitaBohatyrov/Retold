@@ -10,11 +10,12 @@ struct SpeechStatus: View {
         Group {
             switch speech.phase {
             case .checking: Text(verbatim: " ")
-            case .missing(let megabytes?):
+            case .missing(let megabytes):
                 Text("Needs a \(megabytes) MB speech model. It downloads while you look around, best on Wi‑Fi.")
-            case .missing(nil): Text("Needs Apple's speech model. It downloads while you look around.")
             case .preparing(let share):
-                ProgressView(value: share) { Text("Downloading the speech model") }
+                ProgressView(value: share) {
+                    share < 1 ? Text("Downloading the speech model") : Text("Getting the speech model ready")
+                }
             case .ready: Label("Ready to listen", systemImage: "checkmark")
             case .failed:
                 RowOrColumn {

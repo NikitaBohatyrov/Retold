@@ -28,7 +28,7 @@ let package = Package(
         "Publishing", "RecordingsFeature", "BooksFeature", "OnboardingFeature",
     ].map { .library(name: $0, targets: [$0]) },
     dependencies: [
-        // Whisper, for the languages Apple's speech model doesn't cover.
+        // Whisper, which writes the stories down.
         .package(url: "https://github.com/argmaxinc/argmax-oss-swift", .upToNextMinor(from: "1.2.0")),
     ],
     targets: [

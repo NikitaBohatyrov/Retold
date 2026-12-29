@@ -4,7 +4,7 @@ import SwiftUI
 /// Where the speech model stands, above the recordings that need it. Recording never has to wait for it.
 struct SpeechModelRow: View {
     enum State: Equatable {
-        case missing(megabytes: Int?)
+        case missing(megabytes: Int)
         case downloading(Double)
         /// Downloaded, and being fitted to the device.
         case settingUp
@@ -26,7 +26,7 @@ struct SpeechModelRow: View {
                 A speech model writes your stories down, and it isn't here yet. You can record already, and your \
                 stories are written down once it is.
                 """)
-                Button(megabytes.map { "Download \($0) MB" } ?? "Download", action: onDownload)
+                Button("Download \(megabytes) MB", action: onDownload)
                     .buttonStyle(.bordered).foregroundStyle(.tint)
             case .downloading(let share):
                 ProgressView(value: share) { Text("Downloading the speech model") }
