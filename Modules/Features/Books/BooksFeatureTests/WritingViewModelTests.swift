@@ -1,4 +1,5 @@
 import Domain
+import Foundation
 import Library
 import PreviewSupport
 import Testing
@@ -15,7 +16,7 @@ struct WritingViewModelTests {
 
         #expect(viewModel.state == .review)
         #expect(viewModel.changes.count == 3)
-        #expect(viewModel.marks.contains(try #require(viewModel.place)))
+        #expect(viewModel.marks.contains(try #require(viewModel.bookmark.place).passage))
         #expect(viewModel.book?.acts.count == 3)
         #expect(books["b-harbour"]?.acts.count == 2)
         await viewModel.keep()
@@ -38,6 +39,22 @@ struct WritingViewModelTests {
         #expect(viewModel.attempt == 1)
     }
 
+    @Test func aDraftThatCouldNotBeSavedCanBeKeptAgain() async throws {
+        let books = BookStore(repository: FullDisk(books: [SampleStories.book]))
+        let viewModel = try await makeViewModel(SampleStories.assistant(pace: .zero), books: books)
+        await viewModel.run()
+        let draft = viewModel.book
+
+        await viewModel.keep()
+
+        #expect(viewModel.isShowingSaveError)
+        #expect(viewModel.state == .review)
+        #expect(viewModel.book == draft)
+        #expect(viewModel.attempt == 0)
+        await viewModel.keep()
+        #expect(books["b-harbour"] == draft)
+    }
+
     @Test func anAnswerWithoutChangesSaysSo() async throws {
         let viewModel = try await makeViewModel(PlayedWritingAssistant { _, _ in "Done" })
 
@@ -46,7 +63,10 @@ struct WritingViewModelTests {
         #expect(viewModel.state == .unchanged)
     }
 
-    private func makeViewModel(_ assistant: PlayedWritingAssistant) async throws -> WritingViewModel {
+    private func makeViewModel(
+        _ assistant: PlayedWritingAssistant, books: BookStore? = nil
+    ) async throws -> WritingViewModel {
+        let books = books ?? self.books
         let recordings = RecordingStore(repository: repository, process: ProcessRecordingUseCase(
             repository: repository, transcriber: PlayedTranscriber(), digester: PlayedDigester()
         ))
@@ -57,4 +77,25 @@ struct WritingViewModelTests {
             write: WriteBookUseCase(assistant: assistant), onDone: { _ in }
         )
     }
+}
+
+/// A disk with no room for the first book saved to it.
+private actor FullDisk: BookRepository {
+    private let kept: [Book]
+    private var isFull = true
+
+    init(books: [Book]) {
+        kept = books
+    }
+
+    func books() -> [Book] { kept }
+
+    func save(_ book: Book) throws {
+        defer { isFull = false }
+        if isFull { throw CocoaError(.fileWriteOutOfSpace) }
+    }
+
+    func delete(_ id: Book.ID) {}
+    func coverPhoto(of id: Book.ID) -> Data? { nil }
+    func saveCoverPhoto(_ photo: Data?, of id: Book.ID) {}
 }

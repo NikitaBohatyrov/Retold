@@ -17,8 +17,7 @@ struct PagedBook: View {
     var marks: Set<Passage.ID> = []
     var voice: (() -> BookPageView.Voice)?
     var opening: Opening?
-    /// The passage in view. Setting another one turns to its page.
-    @Binding var place: Passage.ID?
+    let bookmark: Bookmark
 
     @State private var layout = PageLayout()
     /// 0 with the cover closed, 1 with the book open.
@@ -40,20 +39,20 @@ struct PagedBook: View {
                 if opening == nil || hasOpened, !layout.pages.isEmpty, let style = layout.style {
                     PageCurl(
                         pageCount: layout.pages.count, current: layout.current, isSpread: layout.isSpread,
-                        curls: !reduceMotion, onTurn: turn
+                        slides: reduceMotion, onTurn: { [version = layout.version] in turned(to: $0, in: version) }
                     ) { page($0, style: style, space: space) }
-                        .id(layout.version)
+                        .id([layout.version, reduceMotion ? 1 : 0])
+                        .overlay(alignment: .bottom) { PageTurner(numbers: layout.numbers, onTurn: turn) }
                 }
             }
             .ignoresSafeArea()
             .task(id: Request(book: book, space: space)) {
-                await layout.update(book, style: space.style, isSpread: space.isSpread, place: place)
+                await layout.update(book, style: space.style, isSpread: space.isSpread) { bookmark.place }
                 open()
             }
         }
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: turns)
-        .onChange(of: layout.current) { place = layout.visible.first ?? place }
-        .onChange(of: place) { layout.open(place) }
+        .onChange(of: bookmark.requests) { layout.open(bookmark.place) }
         .onChange(of: opening?.isOpen) { _, isOpen in
             if isOpen == false { close() }
         }
@@ -76,6 +75,7 @@ struct PagedBook: View {
     @ViewBuilder private func page(_ index: Int, style: PageStyle, space: PageSpace) -> some View {
         if layout.pages.indices.contains(index) {
             let isLeft = layout.isSpread && index.isMultiple(of: 2)
+            let style = isLeft ? style.facing : style
             let view = PageSheet(
                 page: layout.pages[index], book: book, photo: photo, style: style, marks: marks, voice: voice,
                 spine: isLeft ? .trailing : .leading
@@ -106,9 +106,15 @@ struct PagedBook: View {
         }
     }
 
-    private func turn(to page: Int) {
-        layout.current = page
+    private func turned(to page: Int, in version: Int) {
+        guard layout.turned(to: page, in: version) else { return }
+        bookmark.turned(to: layout.place)
         turns += 1
+    }
+
+    private func turn(by steps: Int) {
+        layout.turn(by: steps)
+        bookmark.turned(to: layout.place)
     }
 
     private func open() {

@@ -16,7 +16,8 @@ struct ReaderView: View {
         if let book = viewModel.book {
             PagedBook(
                 book: book, photo: viewModel.photo, voice: viewModel.voice,
-                opening: .init(isOpen: viewModel.isOpen, onClosed: viewModel.closed), place: $viewModel.place
+                opening: .init(isOpen: viewModel.isOpen, onClosed: viewModel.closed),
+                bookmark: viewModel.bookmark
             )
             .overlay(alignment: .top) { controls(book) }
             .statusBarHidden()

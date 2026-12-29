@@ -27,7 +27,7 @@ struct ReaderViewModelTests {
         let viewModel = try await makeViewModel()
         #expect(viewModel.chapter?.id == "a-light")
 
-        viewModel.place = "p-loaf"
+        viewModel.bookmark.turned(to: BookPlace(passage: "p-loaf", character: 4))
 
         #expect(viewModel.chapter?.id == "a-bread")
         #expect(viewModel.unusedRecordings.map(\.id) == ["r-boat"])
@@ -45,7 +45,7 @@ struct ReaderViewModelTests {
         try await store.load()
         return ReaderViewModel(
             id: "b-harbour", books: books, recordings: store, player: player,
-            places: ReadingPlaces(defaults: UserDefaults(suiteName: UUID().uuidString) ?? .standard),
+            bookmark: Bookmark(),
             outputs: .init(onEditDetails: {}, onWrite: { _ in }, onPrint: {}, onClose: {})
         )
     }

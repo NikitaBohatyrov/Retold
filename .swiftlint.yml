@@ -8,8 +8,10 @@ line_length:
   ignores_urls: true
 identifier_name:
   min_length: 1
-trailing_comma:
-  mandatory_comma: true
+disabled_rules:
+  - trailing_comma
+  # SwiftUI containers take an action and a view builder all the time.
+  - multiple_closures_with_trailing_closure
 opt_in_rules:
   - force_unwrapping
   - first_where

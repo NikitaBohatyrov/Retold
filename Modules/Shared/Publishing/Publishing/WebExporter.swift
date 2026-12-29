@@ -57,7 +57,8 @@ public nonisolated struct WebExporter: Sendable {
           column-gap:calc(2*var(--side));transition:transform .35s ease;outline:none}
         @media(prefers-reduced-motion:reduce){main{transition:none}}
         header,section{break-before:column}header{height:100%;display:grid;place-items:center}
-        header div{width:min(100%,calc(62dvh));aspect-ratio:148/210;background:\(color);color:#faf0db;padding:9% 9% 9% 17%;
+        header div{width:min(100%,calc(62dvh));aspect-ratio:148/210;background:\(color);color:#faf0db;
+          padding:9% 9% 9% 17%;
           display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2rem;text-align:center;
           border-radius:4px;box-shadow:0 10px 28px #0005;position:relative}
         header div::before{content:"";position:absolute;inset:4% auto 4% 5%;border-left:3px dashed #ebb04e}

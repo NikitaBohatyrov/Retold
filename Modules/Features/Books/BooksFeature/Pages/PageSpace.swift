@@ -22,10 +22,14 @@ struct PageSpace: Equatable {
         case .printing: .print
         case .reading:
             .screen(size: cell, safeArea: UIEdgeInsets(
-                top: safeArea.top, left: 0, bottom: safeArea.bottom, right: 0
+                top: safeArea.top, left: 0, bottom: safeArea.bottom, right: outerInset
             ), bodySize: bodySize)
         }
     }
+
+    /// What the outer edge of a page keeps clear of, such as the Dynamic Island of a phone on its side. Both pages of a
+    /// spread get the wider one, so they stay alike. A single page only has something there above its text.
+    private var outerInset: CGFloat { isSpread ? max(safeArea.leading, safeArea.trailing) : 0 }
 
     /// How much an A5 page shrinks or grows to lie on the table with some room around it.
     var printScale: CGFloat {

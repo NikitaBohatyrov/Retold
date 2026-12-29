@@ -11,8 +11,8 @@ struct PaginatorTests {
 
         let pages = Paginator(style: .print).layOut(book)
 
-        let printed = pages.flatMap(Self.blocks).map(\.text).joined(separator: " ").split(whereSeparator: \.isWhitespace)
-            .joined()
+        let printed = pages.flatMap(Self.blocks).map(\.text).joined(separator: " ")
+            .split(whereSeparator: \.isWhitespace).joined()
         let written = book.passages.map(\.text).joined(separator: " ").split(whereSeparator: \.isWhitespace)
             .joined()
         #expect(printed == written)
@@ -45,7 +45,8 @@ struct PaginatorTests {
 
     @Test func aLongPassageFillsThePageToItsLastLine() throws {
         var book = Book.fixture
-        book.acts[0].passages[0].text = Array(repeating: "a long evening by the harbour", count: 400).joined(separator: " ")
+        book.acts[0].passages[0].text = Array(repeating: "a long evening by the harbour", count: 400)
+            .joined(separator: " ")
 
         let pages = Paginator(style: .print).layOut(book)
 
@@ -58,11 +59,29 @@ struct PaginatorTests {
         var book = Book.fixture
         book.acts = [Act(id: "a", title: "One", passages: [
             Passage(id: "p", text: Array(repeating: "harbour", count: words * 4).joined(separator: " ")),
+            Passage(id: "q", text: Array(repeating: "harbour", count: 22).joined(separator: " ")),
         ])]
 
         let pages = Paginator(style: .print).layOut(book)
 
-        #expect(Self.blocks(pages[pages.count - 1]).allSatisfy { $0.lines.count > 1 })
+        #expect(pages.dropFirst(3).compactMap { Self.blocks($0).first }.allSatisfy { $0.lines.count > 1 })
+    }
+
+    @Test(arguments: [18.0, 28, 42, 53]) func nothingRunsOffThePage(bodySize: Double) {
+        var book = Book.fixture
+        book.acts[0].title = "The winter my brother and I repaired a boat nobody else wanted"
+        book.acts[0].passages[0].text = Array(repeating: "harbour", count: 300).joined(separator: " ")
+        let style = PageStyle.screen(size: CGSize(width: 437, height: 402), safeArea: .zero, bodySize: bodySize)
+
+        let pages = Paginator(style: style).layOut(book)
+
+        for page in pages {
+            let lines = Self.blocks(page).reduce(0) { $0 + $1.lines.count }
+            guard lines > 0 else { continue }
+            let heading = Self.chapter(page).map(Paginator(style: style).headingHeight) ?? 0
+            #expect(heading + CGFloat(lines) * style.lineHeight <= style.textHeight)
+        }
+        #expect(pages.flatMap(Self.blocks).first?.lines.lowerBound == 0)
     }
 
     private static func blocks(_ page: BookPage) -> [BookPage.Block] {

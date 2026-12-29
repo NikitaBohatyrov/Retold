@@ -71,7 +71,7 @@ public final class BooksCoordinator {
         case .printing(let id):
             if let book = dependencies.books[id] {
                 PrintPreview(
-                    book: book, photo: dependencies.books.photos[id], place: places[id],
+                    book: book, photo: dependencies.books.photos[id], place: places[id].place,
                     onClose: { [weak self] in self?.dismissTop() }
                 )
             }
@@ -81,7 +81,7 @@ public final class BooksCoordinator {
     private func reader(_ id: Book.ID) -> some View {
         ReaderView(viewModel: ReaderViewModel(
             id: id, books: dependencies.books, recordings: dependencies.recordings, player: dependencies.player,
-            places: places,
+            bookmark: places[id],
             outputs: .init(
                 onEditDetails: { [weak self] in self?.readerRouter.present(.details(id)) },
                 onWrite: { [weak self] in self?.readerRouter.presentFullScreen(.writing($0)) },
@@ -104,7 +104,7 @@ public final class BooksCoordinator {
     /// Opens the book at what was written, unless it is open already.
     private func written(_ book: Book.ID, changed: Passage.ID?) {
         if let changed {
-            places[book] = changed
+            places[book].turn(to: changed)
             if router.cover != .reader(book) { next = .reader(book) }
         }
         dismissTop()

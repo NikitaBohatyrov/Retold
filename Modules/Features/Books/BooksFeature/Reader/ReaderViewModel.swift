@@ -16,22 +16,24 @@ final class ReaderViewModel {
     /// Goes false to close the cover. The screen leaves once it is shut.
     private(set) var isOpen = true
 
+    /// Where the book is open, which is where it opens next time.
+    let bookmark: Bookmark
+
     @ObservationIgnored private let id: Book.ID
     @ObservationIgnored private let books: BookStore
     @ObservationIgnored private let recordings: RecordingStore
     @ObservationIgnored private let player: any VoicePlayer
-    @ObservationIgnored private let places: ReadingPlaces
     @ObservationIgnored private let outputs: Outputs
 
     init(
-        id: Book.ID, books: BookStore, recordings: RecordingStore, player: any VoicePlayer, places: ReadingPlaces,
+        id: Book.ID, books: BookStore, recordings: RecordingStore, player: any VoicePlayer, bookmark: Bookmark,
         outputs: Outputs
     ) {
         self.id = id
         self.books = books
         self.recordings = recordings
         self.player = player
-        self.places = places
+        self.bookmark = bookmark
         self.outputs = outputs
     }
 
@@ -39,17 +41,11 @@ final class ReaderViewModel {
     var photo: UIImage? { photoData.flatMap(UIImage.init(data:)) }
     var photoData: Data? { books.photos[id] }
 
-    /// The passage in view, which is where the book opens next time.
-    var place: Passage.ID? {
-        get { places[id] }
-        set { places[id] = newValue }
-    }
-
     var chapters: [Act] { book?.acts.filter { !$0.passages.isEmpty } ?? [] }
 
     /// The chapter the page in view belongs to.
     var chapter: Act? {
-        chapters.first { act in act.passages.contains { $0.id == place } } ?? chapters.first
+        chapters.first { act in act.passages.contains { $0.id == bookmark.place?.passage } } ?? chapters.first
     }
 
     /// Recordings with words that this book has not used yet.
@@ -77,7 +73,9 @@ final class ReaderViewModel {
         try? player.play(id, from: url, start: source.start, end: source.end)
     }
 
-    func turn(to chapter: Act) { place = chapter.passages.first?.id }
+    func turn(to chapter: Act) {
+        if let first = chapter.passages.first { bookmark.turn(to: first.id) }
+    }
 
     func add(_ recording: Recording.ID) {
         player.stop()

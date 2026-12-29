@@ -6,16 +6,24 @@ import SwiftUI
 
 /// The book as it prints, to page through before it goes to paper.
 struct PrintPreview: View {
-    let book: Book
-    let photo: Data?
-    @State var place: Passage.ID?
-    let onClose: () -> Void
+    private let book: Book
+    private let photo: Data?
+    @State private var bookmark: Bookmark
+    private let onClose: () -> Void
     @State private var isPreparing = false
     @State private var error: String?
 
+    /// Starts at the page the reader has open, and leaves the reader there.
+    init(book: Book, photo: Data?, place: BookPlace?, onClose: @escaping () -> Void) {
+        self.book = book
+        self.photo = photo
+        self.onClose = onClose
+        _bookmark = State(initialValue: Bookmark(place))
+    }
+
     var body: some View {
         NavigationStack {
-            PagedBook(book: book, photo: image, purpose: .printing, place: $place)
+            PagedBook(book: book, photo: image, purpose: .printing, bookmark: bookmark)
                 .navigationTitle("A5 pages")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {

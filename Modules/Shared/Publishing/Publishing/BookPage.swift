@@ -13,6 +13,8 @@ public nonisolated struct BookPage: Identifiable, Equatable, Sendable {
     public struct Block: Identifiable, Equatable, Sendable {
         public let passageID: Passage.ID
         public let text: String
+        /// Where in the passage its first line on this page starts.
+        public let character: Int
         let passage: PassageText
         let lines: Range<Int>
 
@@ -25,7 +27,15 @@ public nonisolated struct BookPage: Identifiable, Equatable, Sendable {
     /// The printed number, on pages of text only.
     public let number: Int?
 
-    public var passageIDs: [Passage.ID] {
-        if case .text(_, let blocks) = content { blocks.map(\.passageID) } else { [] }
+    /// The text at the top of the page, if it has any.
+    public var start: Block? { blocks.first }
+
+    /// Whether the page has a line of the passage that starts at `character` or before it.
+    public func holds(_ passage: Passage.ID, before character: Int) -> Bool {
+        blocks.contains { $0.passageID == passage && $0.character <= character }
+    }
+
+    private var blocks: [Block] {
+        if case .text(_, let blocks) = content { blocks } else { [] }
     }
 }

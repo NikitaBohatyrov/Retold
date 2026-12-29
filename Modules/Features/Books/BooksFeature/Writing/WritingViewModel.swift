@@ -16,11 +16,12 @@ final class WritingViewModel {
 
     private(set) var state = State.writing("")
     private(set) var changes: [BookChange] = []
-    /// The passage in view.
-    var place: Passage.ID?
+    let bookmark = Bookmark()
     /// Shows the book as it was, to compare.
     var showsBefore = false
     var isConnecting = false
+    var isShowingSaveError = false
+    private(set) var saveError = ""
     /// Changes when the job should run again, which restarts the view's task.
     private(set) var attempt = 0
 
@@ -61,7 +62,7 @@ final class WritingViewModel {
             let result = try await result(for: book)
             draft = result.book
             changes = result.changes
-            place = changes.lazy.compactMap(\.passageID).first ?? place
+            if let first = changes.lazy.compactMap(\.passageID).first { bookmark.turn(to: first) }
             state = changes.isEmpty ? .unchanged : .review
         } catch is CancellationError {
             return
@@ -78,7 +79,9 @@ final class WritingViewModel {
             try await books.save(draft)
             onDone(changes.lazy.compactMap(\.passageID).first)
         } catch {
-            state = .failed(error.explanation, needsAccount: false)
+            // The draft stays. Writing it again would cost the reader's AI account a second time.
+            saveError = error.explanation
+            isShowingSaveError = true
         }
     }
 
@@ -111,6 +114,6 @@ final class WritingViewModel {
     private func follow(_ draft: Book, from book: Book) {
         let known = Dictionary((self.draft ?? book).passages.map { ($0.id, $0) }) { first, _ in first }
         self.draft = draft
-        if let latest = draft.passages.last(where: { known[$0.id] != $0 }) { place = latest.id }
+        if let latest = draft.passages.last(where: { known[$0.id] != $0 }) { bookmark.turn(to: latest.id) }
     }
 }

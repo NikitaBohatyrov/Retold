@@ -29,9 +29,16 @@ nonisolated final class TypesetPassage {
         return (storage.string as NSString).substring(with: characters)
     }
 
+    /// Where a line starts in the passage's text.
+    func character(of line: Int) -> Int {
+        layout.characterIndexForGlyph(at: lines[line].location)
+    }
+
     /// Draws some of the lines with the first of them at the top of the current context.
     func draw(_ range: Range<Int>) {
-        layout.drawGlyphs(forGlyphRange: glyphs(of: range), at: CGPoint(x: 0, y: -CGFloat(range.lowerBound) * lineHeight))
+        layout.drawGlyphs(forGlyphRange: glyphs(of: range), at: CGPoint(
+            x: 0, y: -CGFloat(range.lowerBound) * lineHeight
+        ))
     }
 
     private func glyphs(of range: Range<Int>) -> NSRange {

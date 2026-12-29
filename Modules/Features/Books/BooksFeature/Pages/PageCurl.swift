@@ -7,20 +7,23 @@ struct PageCurl<Page: View>: UIViewControllerRepresentable {
     /// controller of an old layout about pages only the new one has.
     let current: Int
     let isSpread: Bool
-    let curls: Bool
+    let slides: Bool
     let onTurn: (Int) -> Void
     @ViewBuilder let page: (Int) -> Page
+
+    /// A curl has a controller for each page. A slide moves whole screens, so there a spread is one controller.
+    private var pagesPerHost: Int { slides && isSpread ? 2 : 1 }
+    private var hostsInView: Int { isSpread && !slides ? 2 : 1 }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIViewController(context: Context) -> UIPageViewController {
         let spine: UIPageViewController.SpineLocation = isSpread ? .mid : .min
-        // Sliding shows one page at a time, so a spread always curls.
         let controller = UIPageViewController(
-            transitionStyle: curls || isSpread ? .pageCurl : .scroll, navigationOrientation: .horizontal,
-            options: curls || isSpread ? [.spineLocation: spine.rawValue] : nil
+            transitionStyle: slides ? .scroll : .pageCurl, navigationOrientation: .horizontal,
+            options: slides ? nil : [.spineLocation: spine.rawValue]
         )
-        controller.isDoubleSided = isSpread
+        controller.isDoubleSided = isSpread && !slides
         controller.dataSource = context.coordinator
         controller.delegate = context.coordinator
         // A tap plays a passage, so only a swipe turns the page.
@@ -31,17 +34,35 @@ struct PageCurl<Page: View>: UIViewControllerRepresentable {
 
     func updateUIViewController(_ controller: UIPageViewController, context: Context) {
         context.coordinator.parent = self
+        context.coordinator.refresh()
         if context.coordinator.shown != current {
             context.coordinator.show(current, in: controller, animated: true)
         }
     }
 
-    final class PageHost: UIHostingController<Page> {
+    static func dismantleUIViewController(_ controller: UIPageViewController, coordinator: Coordinator) {
+        controller.delegate = nil
+        controller.dataSource = nil
+    }
+
+    /// The pages of one controller, side by side.
+    struct Sheet: View {
+        let indices: Range<Int>
+        let page: (Int) -> Page
+
+        var body: some View {
+            HStack(spacing: 0) {
+                ForEach(indices, id: \.self) { page($0) }
+            }
+        }
+    }
+
+    final class PageHost: UIHostingController<Sheet> {
         let index: Int
 
-        init(index: Int, page: Page) {
+        init(index: Int, sheet: Sheet) {
             self.index = index
-            super.init(rootView: page)
+            super.init(rootView: sheet)
             safeAreaRegions = []
         }
 
@@ -53,24 +74,26 @@ struct PageCurl<Page: View>: UIViewControllerRepresentable {
         var parent: PageCurl
         /// The page the controller has in view, or the left one of a spread.
         private(set) var shown = 0
+        /// Every page alive, in view or kept ready beside it.
+        private let hosts = NSHashTable<PageHost>.weakObjects()
 
         init(_ parent: PageCurl) {
             self.parent = parent
         }
 
-        func controller(at index: Int) -> UIViewController {
-            PageHost(index: index, page: parent.page(index))
+        /// Gives the pages what changed around them, such as a new cover photo or the marks of a finished draft.
+        func refresh() {
+            for host in hosts.allObjects { host.rootView = sheet(at: host.index) }
         }
 
         func show(_ index: Int, in controller: UIPageViewController, animated: Bool) {
-            let indices = parent.isSpread ? [index, index + 1] : [index]
-            // The controller aborts the app when it gets fewer pages than its spine needs.
-            guard indices.allSatisfy((0..<parent.pageCount).contains) else { return }
+            let indices = (0..<parent.hostsInView).map { index + $0 }
+            // The controller aborts the app when it gets fewer pages than its spine needs, now or on a later swipe.
+            guard indices.allSatisfy((0..<parent.pageCount).contains), !parent.isSpread || index.isMultiple(of: 2)
+            else { return }
             let direction: UIPageViewController.NavigationDirection = index < shown ? .reverse : .forward
             shown = index
-            controller.setViewControllers(
-                indices.map(self.controller), direction: direction, animated: animated
-            )
+            controller.setViewControllers(indices.map(host), direction: direction, animated: animated)
         }
 
         func pageViewController(
@@ -95,8 +118,19 @@ struct PageCurl<Page: View>: UIViewControllerRepresentable {
         }
 
         private func neighbour(of page: UIViewController, by step: Int) -> UIViewController? {
-            guard let index = (page as? PageHost)?.index, (0..<parent.pageCount).contains(index + step) else { return nil }
-            return controller(at: index + step)
+            guard let index = (page as? PageHost)?.index else { return nil }
+            let next = index + step * parent.pagesPerHost
+            return (0..<parent.pageCount).contains(next) ? host(at: next) : nil
+        }
+
+        private func host(at index: Int) -> UIViewController {
+            let host = PageHost(index: index, sheet: sheet(at: index))
+            hosts.add(host)
+            return host
+        }
+
+        private func sheet(at index: Int) -> Sheet {
+            Sheet(indices: index..<min(parent.pageCount, index + parent.pagesPerHost), page: parent.page)
         }
     }
 }

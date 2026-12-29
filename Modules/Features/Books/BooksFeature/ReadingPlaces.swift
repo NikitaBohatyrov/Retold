@@ -1,25 +1,30 @@
 import Domain
 import Foundation
-import Observation
 
 /// Where each book was left open.
-@Observable
 final class ReadingPlaces {
-    private static let key = "readingPlaces"
-    private var places: [Book.ID: Passage.ID]
-    @ObservationIgnored private let defaults: UserDefaults
+    private static let key = "bookmarks"
+    private var places: [Book.ID: BookPlace]
+    private var bookmarks: [Book.ID: Bookmark] = [:]
+    private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        places = defaults.dictionary(forKey: Self.key) as? [Book.ID: Passage.ID] ?? [:]
+        places = defaults.data(forKey: Self.key).flatMap {
+            try? JSONDecoder().decode([Book.ID: BookPlace].self, from: $0)
+        } ?? [:]
     }
 
-    subscript(id: Book.ID) -> Passage.ID? {
-        get { places[id] }
-        set {
-            guard places[id] != newValue else { return }
-            places[id] = newValue
-            defaults.set(places, forKey: Self.key)
-        }
+    /// The one bookmark of a book, so whoever turns it turns the pages on screen.
+    subscript(id: Book.ID) -> Bookmark {
+        if let bookmark = bookmarks[id] { return bookmark }
+        let bookmark = Bookmark(places[id]) { [weak self] in self?.keep($0, in: id) }
+        bookmarks[id] = bookmark
+        return bookmark
+    }
+
+    private func keep(_ place: BookPlace, in id: Book.ID) {
+        places[id] = place
+        defaults.set(try? JSONEncoder().encode(places), forKey: Self.key)
     }
 }

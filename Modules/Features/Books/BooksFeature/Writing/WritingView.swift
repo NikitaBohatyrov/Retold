@@ -16,6 +16,8 @@ struct WritingView: View {
         content
             .statusBarHidden()
             .task(id: viewModel.attempt) { await viewModel.run() }
+            .alert("Can't save this", isPresented: $viewModel.isShowingSaveError) {
+            } message: { Text("\(viewModel.saveError) The new pages are still here, so you can keep them again.") }
             .sheet(isPresented: $viewModel.isConnecting) {
                 NavigationStack { connectAI(viewModel.retry) }
             }
@@ -50,7 +52,7 @@ struct WritingView: View {
 
     @ViewBuilder private var pages: some View {
         if let book = viewModel.book {
-            PagedBook(book: book, photo: viewModel.photo, marks: viewModel.marks, place: $viewModel.place)
+            PagedBook(book: book, photo: viewModel.photo, marks: viewModel.marks, bookmark: viewModel.bookmark)
                 .safeAreaInset(edge: .bottom) { bar.padding(.horizontal, Spacing.m).padding(.bottom, Spacing.xs) }
         }
     }

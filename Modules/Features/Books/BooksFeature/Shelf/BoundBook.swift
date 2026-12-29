@@ -10,7 +10,9 @@ struct BoundBook: View {
 
     var body: some View {
         CoverView(book: book, photo: photo)
-            .clipShape(.rect(topLeadingRadius: 2, bottomLeadingRadius: 2, bottomTrailingRadius: 3, topTrailingRadius: 3))
+            .clipShape(.rect(
+                topLeadingRadius: 2, bottomLeadingRadius: 2, bottomTrailingRadius: 3, topTrailingRadius: 3
+            ))
             .padding(.trailing, thickness)
             .background(alignment: .trailing) {
                 ZStack(alignment: .leading) {
@@ -31,9 +33,11 @@ struct BoundBook: View {
 
     private var pages: some View {
         Canvas { context, size in
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(red: 0.95, green: 0.92, blue: 0.85)))
+            let paper = Color(red: 0.95, green: 0.92, blue: 0.85)
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(paper))
             for x in stride(from: 4.5, to: size.width, by: 1.5) {
-                context.fill(Path(CGRect(x: x, y: 0, width: 0.5, height: size.height)), with: .color(.black.opacity(0.22)))
+                let edge = CGRect(x: x, y: 0, width: 0.5, height: size.height)
+                context.fill(Path(edge), with: .color(.black.opacity(0.22)))
             }
         }
     }

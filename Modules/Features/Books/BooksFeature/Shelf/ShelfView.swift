@@ -37,7 +37,8 @@ struct ShelfView: View {
         .toolbar { Button("New book", systemImage: "plus", action: onNew) }
         .task { await attempt { try await store.load() } }
         .confirmationDialog(
-            "Delete this book?", isPresented: .init(get: { bookToDelete != nil }, set: { if !$0 { bookToDelete = nil } }),
+            "Delete this book?",
+            isPresented: .init(get: { bookToDelete != nil }, set: { if !$0 { bookToDelete = nil } }),
             titleVisibility: .visible, presenting: bookToDelete
         ) { book in
             Button("Delete", role: .destructive) { Task { await attempt { try await store.delete(book.id) } } }

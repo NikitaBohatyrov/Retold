@@ -14,7 +14,8 @@ public nonisolated struct PrintableBook: Transferable {
 
     public static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(exportedContentType: .pdf) { item in
-            SentTransferredFile(try await PrintExporter().export(item.book, photo: item.photo.flatMap(UIImage.init(data:))))
+            let photo = item.photo.flatMap(UIImage.init(data:))
+            return SentTransferredFile(try await PrintExporter().export(item.book, photo: photo))
         }
     }
 }

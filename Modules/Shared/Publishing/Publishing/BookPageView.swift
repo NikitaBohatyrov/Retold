@@ -88,7 +88,8 @@ public struct BookPageView: View {
         VStack(alignment: .leading, spacing: 0) {
             if let chapter {
                 Text(chapter).font(Font(style.headingFont)).accessibilityAddTraits(.isHeader)
-                    .fixedSize(horizontal: false, vertical: true)
+                    // Alone on its page, a very long title shrinks to fit.
+                    .minimumScaleFactor(0.4).fixedSize(horizontal: false, vertical: !blocks.isEmpty)
                     .padding(.top, style.headingTop)
                     .padding(.bottom, style.headingBottom)
             }
@@ -103,17 +104,23 @@ public struct BookPageView: View {
             if let number = page.number {
                 Text(number, format: .number).font(Font(style.font.withSize(style.fontSize * 0.8)))
                     .padding(.bottom, style.margins.bottom * 0.45)
-                    .accessibilityLabel("Page \(number)")
+                    .accessibilityHidden(true)
             }
         }
     }
 
+    /// A tint, and a rule for those who cannot tell the tint from the paper.
+    private static var mark: some View {
+        RoundedRectangle(cornerRadius: 6).fill(Color.thread.opacity(0.16))
+            .overlay(alignment: .leading) { Capsule().fill(Color.thread).frame(width: 3) }
+            .padding(.horizontal, -8)
+    }
+
     @ViewBuilder private func passage(_ block: BookPage.Block) -> some View {
-        let text = PassageCanvas(block: block, style: style, ink: ink).background {
-            if marks.contains(block.passageID) {
-                RoundedRectangle(cornerRadius: 6).fill(Color.thread.opacity(0.16)).padding(.horizontal, -8)
-            }
-        }
+        let isMarked = marks.contains(block.passageID)
+        let text = PassageCanvas(block: block, style: style, ink: ink)
+            .background { if isMarked { Self.mark } }
+            .accessibilityValue(isMarked ? "Changed" : "")
         if let voice, voice.canPlay(block.passageID) {
             let isPlaying = voice.playing == block.passageID
             Button { voice.onTap(block.passageID) } label: {
