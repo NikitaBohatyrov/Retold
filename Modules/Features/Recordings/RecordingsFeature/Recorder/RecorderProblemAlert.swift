@@ -18,6 +18,7 @@ private struct RecorderProblemAlert: ViewModifier {
             switch problem {
             case .cantStart: Button("Close") { Task { await viewModel.discard() } }
             case .cantGoOn: Button("OK") {}
+            case .brokeDown(kept: 0): Button("Close") { Task { await viewModel.discard() } }
             case .brokeDown: Button("Finish") { Task { await viewModel.finish() } }
             case .cantDelete:
                 Button("Try again") { Task { await viewModel.discard() } }
@@ -48,13 +49,22 @@ extension RecorderViewModel.Problem {
     var message: String {
         switch self {
         case .cantStart(let error): error.explanation
+        case .cantGoOn(.diskFull):
+            String(localized: "The iPhone is full. What you told is kept. Make some room and go on, or finish here.")
         case .cantGoOn:
             String(localized: """
-            Something else is using the microphone, such as a phone call. What you told is kept. Try again when it is \
+            Something else may be using the microphone, such as a phone call. What you told is kept. Try again when it is \
             free, or finish here.
             """)
-        case .brokeDown:
-            String(localized: "The iPhone stopped it, maybe because it is full. Everything until then is kept.")
+        case .brokeDown(kept: 0):
+            String(localized: """
+            The iPhone stopped it, maybe because it is full. None of this story could be kept. Make some room and tell \
+            it again.
+            """)
+        case .brokeDown(let kept):
+            String(localized: """
+            The iPhone stopped it, maybe because it is full. What you told until \(kept.clock) is kept.
+            """)
         case .cantDelete: String(localized: "It would be back in your recordings the next time you open Retold.")
         }
     }

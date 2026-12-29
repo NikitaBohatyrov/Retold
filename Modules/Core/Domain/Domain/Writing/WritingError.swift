@@ -10,14 +10,20 @@ public enum WritingError: Error, Equatable, Sendable {
     case busy
     /// The AI could not be reached.
     case offline
-    /// The AI stopped before it said it was done, because its answer was cut or it had no steps left. What it did
-    /// until then holds, and it can go on from there.
+    /// The AI had no steps left before it said it was done. What it did until then holds, and it can go on from there.
     case unfinished
+    /// The AI's answer was cut off on its way. What it did until then holds, as with `unfinished`.
+    case interrupted
+    /// The part of the app that talks to the AI could not be opened.
+    case pageNotOpened
     /// The reader stopped it.
     case stopped
     case failed(String)
     /// A tool call the AI can correct itself. The message goes back to the AI, never to the reader.
     case badArguments(String)
+
+    /// Whether the AI can go on from what it has done.
+    var leavesWork: Bool { self == .unfinished || self == .interrupted }
 
     init(_ error: any Error) {
         self = switch error {

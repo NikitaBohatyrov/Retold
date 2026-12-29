@@ -162,6 +162,25 @@ struct RecordingStoreTests {
         #expect(store["r-one"]?.stage == .ready)
     }
 
+    @Test(.timeLimit(.minutes(1)))
+    func recordingsThatWereLockedAtTheLaunchComeIntoTheList() async throws {
+        let repository = InMemoryRecordingRepository([recorded("r-new"), recorded("r-old", daysAgo: 2)])
+        await repository.hide(["r-old"])
+        let store = makeStore(repository)
+        try await store.load()
+        #expect(store.recordings.map(\.id) == ["r-new"])
+
+        await repository.hide([])
+        while store.recordings.count < 2, !Task.isCancelled {
+            NotificationCenter.default.post(
+                name: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil
+            )
+            await Task.yield()
+        }
+
+        #expect(store.recordings.map(\.id) == ["r-new", "r-old"])
+    }
+
     @Test func theDownloadOfTheModelIsShown() async throws {
         let store = makeStore(
             InMemoryRecordingRepository([recorded("r-one")]),

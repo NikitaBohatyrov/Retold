@@ -25,7 +25,7 @@ nonisolated struct AITaskReply: Decodable {
             throw WritingError.outOfCredit
         case "account_limit", "provider_down", "free_busy", "site_busy", "site_daily_limit": throw WritingError.busy
         case "provider_unreachable": throw WritingError.offline
-        case "answer_interrupted": throw WritingError.unfinished
+        case "answer_interrupted": throw WritingError.interrupted
         default: throw WritingError.failed(message ?? "The AI could not answer")
         }
     }

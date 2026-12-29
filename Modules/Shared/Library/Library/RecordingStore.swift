@@ -38,6 +38,15 @@ public final class RecordingStore {
     /// the list is there, not when the work is done.
     public func load() async throws {
         guard !isLoaded else { return }
+        try await read()
+        guard !isLoaded else { return }
+        isLoaded = true
+        goOn()
+        followUnlocks()
+    }
+
+    /// Takes in every recording on disk that isn't in the list yet.
+    private func read() async throws {
         var kept: [Recording] = []
         for recording in try await repository.recordings() {
             if recording.stage != .recording {
@@ -46,13 +55,9 @@ public final class RecordingStore {
                 kept.append(story)
             }
         }
-        // Another screen may have loaded them during the wait, or a story may have been finished.
-        guard !isLoaded else { return }
+        // Another screen may have read them during the wait, or a story may have been finished.
         let added = kept.filter { self[$0.id] == nil && !gone.contains($0.id) }.map(waitingForATap)
         recordings = (recordings + added).sorted { $0.createdAt > $1.createdAt }
-        isLoaded = true
-        goOn()
-        followUnlocks()
     }
 
     /// Takes up all work that can go on without the reader: what was interrupted, or waited for the speech model.
@@ -167,12 +172,16 @@ public final class RecordingStore {
         modelDownload = share
     }
 
-    /// Sounds can't be opened while the device is locked, so work that was stopped by that goes on afterwards.
+    /// Nothing can be opened while the device is locked. Recordings that were left out because of that come into the
+    /// list afterwards, and work that was stopped by it goes on.
     private func followUnlocks() {
         unlocks = Task { [weak self] in
             let notices = NotificationCenter.default
                 .notifications(named: UIApplication.protectedDataDidBecomeAvailableNotification).map { _ in }
-            for await _ in notices { self?.goOn() }
+            for await _ in notices {
+                try? await self?.read()
+                self?.goOn()
+            }
         }
     }
 

@@ -18,7 +18,7 @@ public final class SpeechSetup {
         /// The share that is downloaded. At 1 the model is being fitted to the device, which can take a minute.
         case preparing(Double)
         case ready
-        case failed
+        case failed(DomainError)
     }
 
     private static let key = "recordingLanguage"
@@ -76,8 +76,10 @@ public final class SpeechSetup {
         switch state {
         case .ready: phase = .ready
         // A failure is shown until the download is tried again.
-        case .download(let megabytes): if known != .failed { phase = .missing(megabytes: megabytes) }
-        case .unsupported: phase = .failed
+        case .download(let megabytes):
+            if case .failed = known { return }
+            phase = .missing(megabytes: megabytes)
+        case .unsupported: phase = .failed(.languageNotSupported)
         }
     }
 
@@ -109,7 +111,21 @@ public final class SpeechSetup {
             defaults.removeObject(forKey: Self.unfinishedKey)
             phase = .ready
         } catch {
-            phase = .failed
+            phase = .failed(DomainError(error, otherwise: .speechModelMissing))
+        }
+    }
+
+    /// Why the speech model isn't here, and what to do about it.
+    public static func explanation(of failure: DomainError) -> String {
+        switch failure {
+        case .diskFull:
+            String(localized: """
+            The speech model needs about 600 MB of free space while it is set up. Make some room and try again.
+            """)
+        case .speechModelNotReady: String(localized: "The speech model couldn't be set up. Try again.")
+        case .languageNotSupported: String(localized: "Retold can't write that language down yet.")
+        default:
+            String(localized: "The speech model couldn't be downloaded. Check that this phone is online and try again.")
         }
     }
 

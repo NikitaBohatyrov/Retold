@@ -24,6 +24,7 @@ struct ReaderView: View {
             .persistentSystemOverlays(.hidden)
             // A swipe turns the page here, so it must not close the book.
             .interactiveDismissDisabled()
+            .alert("Can't play this", isPresented: $viewModel.isShowingError) {} message: { Text(viewModel.error) }
         }
     }
 

@@ -57,3 +57,8 @@ The app target holds the composition root (`AppContainer`), `AppCoordinator`, `R
 | 2026-12-30 | "Talk to your book" is AI Connect's own React chat on our page | It shares the client and the sign-in with the writing. The Web Components build brings a client of its own. It is a separate script that loads when the chat opens |
 | 2026-12-30 | The chat edits a draft in `BookTalk`, and a new style for a chapter is a writing task of its own | The chat has six steps and eight tool calls per answer, which a chapter does not fit in |
 | 2026-12-30 | Rules and what the person typed in the chat are kept in the manuscript (`<!-- rule -->`, `chat:yes`) | Every later writing has to know them, and a retelling must not undo them. Older books simply have neither |
+| 2026-12-30 | The recorder gets the microphone through `RecordingDevice` | Calls, full disks and stopped recorders can be played in a test. They decide how much of a story is kept |
+| 2026-12-30 | A story goes on by itself after a phone that rang, and not after a call | Someone who lets it ring in their pocket goes on telling. After a call they may not be ready |
+| 2026-12-30 | A speech model that doesn't load is no longer trusted | The next one who needs it has it checked, and downloaded again if that doesn't help. Otherwise only reinstalling the app would, and that deletes the stories |
+| 2026-12-30 | The phone stays awake while the AI writes | A locked phone suspends the app, and the answer that was on its way would have to be paid for again |
+| 2026-12-30 | What the person had taken out of a half-written recording is kept in the manuscript (`out`, `outt`) | Writing the rest would take it for forgotten and bring it back |

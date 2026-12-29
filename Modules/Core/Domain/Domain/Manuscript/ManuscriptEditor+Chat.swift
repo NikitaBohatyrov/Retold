@@ -42,12 +42,13 @@ extension ManuscriptEditor {
 
     private mutating func renameAct(_ arguments: ToolArguments) throws -> String {
         let index = try act(arguments)
-        draft.acts[index].title = try arguments.text("title")
+        draft.acts[index].title = try prose("title", arguments)
         return "Renamed act \(draft.acts[index].id)."
     }
 
     private mutating func removeAct(_ arguments: ToolArguments) throws -> String {
         let act = draft.acts.remove(at: try act(arguments))
+        act.passages.forEach { leaveOut($0) }
         return "Removed act \(act.id) and its \(act.passages.count) passages."
     }
 
@@ -56,8 +57,14 @@ extension ManuscriptEditor {
         guard let (act, passage) = draft.location(of: id) else {
             throw WritingError.badArguments("No passage has the id \(id).")
         }
-        draft.acts[act].passages.remove(at: passage)
+        leaveOut(draft.acts[act].passages.remove(at: passage))
         return "Removed passage \(id)."
+    }
+
+    /// Remembers what was taken out of a recording that is only partly in the book. When the rest is added, it would
+    /// look as if it had been forgotten.
+    private mutating func leaveOut(_ passage: Passage) {
+        draft.leftOut += passage.sources.filter { !draft.recordingIDs.contains($0.recordingID) }
     }
 
     private mutating func addRule(_ arguments: ToolArguments) throws -> String {

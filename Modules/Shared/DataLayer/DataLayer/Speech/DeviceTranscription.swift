@@ -28,7 +28,7 @@ public struct DeviceTranscription: Transcriber, SpeechModels {
     @concurrent
     public func transcribe(_ audio: URL, language: String) async throws -> [TranscriptLine] {
         guard let code = WhisperLanguage.code(of: language) else { throw DomainError.languageNotSupported }
-        let whisper = try await model.load(from: model.folder())
+        let whisper = try await model.load()
         // Reads the sound piece by piece, since a whole story takes 230 MB per hour. It also throws when one piece
         // fails, where reading the whole file at once leaves that piece out and says nothing.
         let results = try await whisper.transcribe(

@@ -79,11 +79,28 @@ struct RecorderViewModelTests {
         let viewModel = makeViewModel()
         await viewModel.start()
 
-        recorder.breakDown()
+        recorder.breakDown(kept: 53)
         #expect(viewModel.isBroken)
+        viewModel.recorderBrokeDown()
+        #expect(viewModel.problem?.message.contains("0:53") == true)
         await viewModel.finish()
 
-        #expect(store.recordings.map(\.duration) == [83])
+        #expect(store.recordings.map(\.duration) == [53])
+    }
+
+    @Test func aStoryOfWhichNothingWasKeptIsNotCalledKept() async {
+        let viewModel = makeViewModel()
+        await viewModel.start()
+
+        recorder.breakDown(kept: 0)
+        viewModel.recorderBrokeDown()
+
+        #expect(viewModel.problem?.message.contains("None of this story") == true)
+    }
+
+    @Test func aFullPhoneIsNotBlamedOnTheMicrophone() {
+        #expect(!RecorderViewModel.Problem.cantGoOn(.diskFull).message.contains("microphone"))
+        #expect(RecorderViewModel.Problem.cantGoOn(.recordingFailed).message.contains("microphone"))
     }
 
     @Test func aDiscardedStoryIsNotKept() async {

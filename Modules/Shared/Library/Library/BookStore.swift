@@ -19,7 +19,8 @@ public final class BookStore {
         guard !isLoaded else { return }
         books = try await repository.books()
         for book in books {
-            photos[book.id] = try await repository.coverPhoto(of: book.id)
+            // A photo that can't be read leaves the plain cover. It must not keep the books away.
+            photos[book.id] = try? await repository.coverPhoto(of: book.id)
         }
         isLoaded = true
     }

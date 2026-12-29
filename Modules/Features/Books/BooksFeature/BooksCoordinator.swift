@@ -120,11 +120,17 @@ public final class BooksCoordinator {
     }
 
     /// Opens the book at what was written, unless it is open already.
-    private func written(_ book: Book.ID, changed: Passage.ID?) {
+    func written(_ book: Book.ID, changed: Passage.ID?) {
         if let changed {
             places[book].turn(to: changed)
             if router.cover != .reader(book) { next = .reader(book) }
         }
+        dismissTop()
+    }
+
+    /// A new book opens, or gets its first stories written into it.
+    func saved(_ book: Book.ID, isNew: Bool, from recordings: [Recording.ID]) {
+        if isNew { next = recordings.isEmpty ? .reader(book) : .writing(.add(recordings, to: book)) }
         dismissTop()
     }
 
@@ -133,12 +139,7 @@ public final class BooksCoordinator {
             BookDetailsView(viewModel: BookDetailsViewModel(
                 id: id, recordingCount: recordings.count, books: dependencies.books,
                 onCancel: { [weak self] in self?.dismissTop() },
-                onSaved: { [weak self] book in
-                    if id == nil {
-                        self?.next = recordings.isEmpty ? .reader(book) : .writing(.add(recordings, to: book))
-                    }
-                    self?.dismissTop()
-                }
+                onSaved: { [weak self] in self?.saved($0, isNew: id == nil, from: recordings) }
             ))
         }
     }

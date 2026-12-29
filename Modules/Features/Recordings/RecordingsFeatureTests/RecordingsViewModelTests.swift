@@ -83,7 +83,7 @@ struct RecordingsViewModelTests {
         let viewModel = makeViewModel(store, speech: speech)
         await viewModel.load()
         await store.finishWork()
-        #expect(viewModel.speechModel == .failed)
+        #expect(viewModel.speechModel == .failed(SpeechSetup.explanation(of: failure)))
         #expect(viewModel.rows.first?.failure != nil)
 
         await viewModel.downloadSpeechModel()
@@ -123,6 +123,17 @@ struct RecordingsViewModelTests {
         #expect(SpeechModelRow.State(share: 1) == .settingUp)
     }
 
+    @Test func troubleWithTheBooksNeverHidesTheStories() async {
+        let store = makeStore([told("r-sea", daysAgo: 1)])
+        let viewModel = makeViewModel(store, books: BookStore(repository: UnreadableBooks()))
+
+        await viewModel.load()
+
+        #expect(viewModel.rows.map(\.id) == ["r-sea"])
+        #expect(viewModel.isShowingError)
+        #expect(!viewModel.error.contains("NSCocoaErrorDomain"))
+    }
+
     private func told(_ id: String, daysAgo: Double, _ words: String = "We lived by the sea") -> Recording {
         var recording = Recording(id: id, createdAt: .now.addingTimeInterval(-86_400 * daysAgo), duration: 60)
         recording.transcript = [TranscriptLine(start: 0, end: 5, text: words)]
@@ -155,10 +166,11 @@ struct RecordingsViewModelTests {
 
     private func makeViewModel(
         _ store: RecordingStore, speech: SpeechSetup = SpeechSetup(models: PlayedSpeechModels()),
+        books: BookStore = BookStore(repository: InMemoryBookRepository([.fixture])),
         onMakeBook: @escaping ([Recording.ID]) -> Void = { _ in }
     ) -> RecordingsViewModel {
         RecordingsViewModel(
-            store: store, books: BookStore(repository: InMemoryBookRepository([.fixture])), speech: speech,
+            store: store, books: books, speech: speech,
             outputs: .init(
                 onRecord: {}, onOpen: { _ in }, onMakeBook: onMakeBook, onAddToBook: { _, _ in }, onSelecting: { _ in }
             )

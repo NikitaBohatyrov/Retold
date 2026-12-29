@@ -17,6 +17,9 @@ final class ReaderViewModel {
     /// Goes false to close the cover. The screen leaves once it is shut.
     private(set) var isOpen = true
 
+    var isShowingError = false
+    private(set) var error = ""
+
     /// Where the book is open, which is where it opens next time.
     let bookmark: Bookmark
 
@@ -61,17 +64,18 @@ final class ReaderViewModel {
         }
     }
 
-    func canPlay(_ id: Passage.ID) -> Bool {
-        source(of: id).map { recordings[$0.recordingID] != nil } ?? false
-    }
+    func canPlay(_ id: Passage.ID) -> Bool { source(of: id) != nil }
 
     func toggle(_ id: Passage.ID) async {
         if player.playing == id { return player.stop() }
-        guard let source = source(of: id), let url = try? await recordings.audioURL(for: source.recordingID) else {
-            return
+        guard let source = source(of: id) else { return }
+        do {
+            let url = try await recordings.audioURL(for: source.recordingID)
+            try player.play(id, from: url, start: source.start, end: source.end)
+        } catch {
+            self.error = DomainError(error, otherwise: .notPlayed).explanation
+            isShowingError = true
         }
-        // A missing file leaves the passage silent. The text is still there to read.
-        try? player.play(id, from: url, start: source.start, end: source.end)
     }
 
     func turn(to chapter: Act) {
@@ -104,7 +108,8 @@ final class ReaderViewModel {
 
     func closed() { outputs.onClose() }
 
+    /// The first telling of a passage that is still there to hear.
     private func source(of id: Passage.ID) -> Passage.Source? {
-        book?.passages.first { $0.id == id }?.source
+        book?.passages.first { $0.id == id }?.sources.first { recordings[$0.recordingID] != nil }
     }
 }

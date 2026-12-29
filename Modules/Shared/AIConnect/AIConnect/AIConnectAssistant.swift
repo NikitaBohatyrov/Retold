@@ -27,6 +27,7 @@ public final class AIConnectAssistant: NSObject, WritingAssistant {
     @ObservationIgnored private var toolHandlers: [String: ChatToolHandler] = [:]
     /// The tool calls the page waits for, so that it can stop them.
     @ObservationIgnored private var toolCalls: [String: Task<String, any Error>] = [:]
+    @ObservationIgnored private let longWork = LongWork()
     @ObservationIgnored private let log = Logger(subsystem: "com.retold.app", category: "ai")
 
     /// `siteKey` is the TensorPass key that lets readers use a TensorPass plan. Without it they can connect OpenRouter.
@@ -84,7 +85,9 @@ public final class AIConnectAssistant: NSObject, WritingAssistant {
     }
 
     public func run(_ task: WritingTask, onTool: @escaping ToolHandler) async throws -> String {
-        try await start()
+        longWork.begin()
+        defer { longWork.end() }
+        do { try await start() } catch where !(error is CancellationError) { throw WritingError.pageNotOpened }
         // From here to the call nothing waits, so a Stop comes either before the page knows the task or after.
         try Task.checkCancellation()
         let id = task.id.uuidString
@@ -98,7 +101,7 @@ public final class AIConnectAssistant: NSObject, WritingAssistant {
                     arguments: ["task": payload], contentWorld: .page
                 )
             } catch let error as WKError where error.code == .webContentProcessTerminated {
-                throw WritingError.unfinished
+                throw WritingError.interrupted
             }
         } onCancel: {
             Task { @MainActor [weak self] in self?.tellPage("cancel", id) }
@@ -112,6 +115,8 @@ public final class AIConnectAssistant: NSObject, WritingAssistant {
     /// is still there.
     func openChat(_ setup: ChatSetup, onTool: @escaping ChatToolHandler) async throws {
         try await start()
+        // The chat is a script of its own, which the page fetches only now.
+        try await serve()
         try Task.checkCancellation()
         toolHandlers[setup.id] = onTool
         scaleChat()

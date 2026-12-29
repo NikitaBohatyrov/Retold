@@ -36,7 +36,12 @@ struct WhisperDownload: Sendable {
         } catch let error as CancellationError {
             throw error
         } catch {
-            throw Self.explained(error)
+            let failure = Self.explained(error)
+            // The files are all there and still no model. One of them is damaged, and a download keeps files it has.
+            if failure == .speechModelNotReady {
+                try? FileManager.default.removeItem(at: root.appending(path: "models"))
+            }
+            throw failure
         }
     }
 
@@ -55,10 +60,8 @@ struct WhisperDownload: Sendable {
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try root.setResourceValues(values)
-        // Checked first, because a full disk halfway comes back as a failed download. 0 means the system can't say.
-        let free = try root.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
-            .volumeAvailableCapacityForImportantUsage ?? 0
-        if free > 0, free < Self.neededBytes { throw DomainError.diskFull }
+        // Checked first, because a full disk halfway comes back as a failed download.
+        if let free = FreeSpace.bytes(at: root), free < Self.neededBytes { throw DomainError.diskFull }
     }
 
     /// Loading also goes online for the vocabulary, so not every failure to load is the model's. None of them is the

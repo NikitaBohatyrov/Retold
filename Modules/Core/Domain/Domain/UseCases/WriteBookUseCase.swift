@@ -97,9 +97,9 @@ public struct WriteBookUseCase {
                 // An AI that changes nothing more has decided that the rest can stay as it is.
                 if isDone?(editor) ?? true || editor.draft == before { return }
                 throw WritingError.unfinished
-            } catch WritingError.unfinished where editor.draft != before {
+            } catch let stop as WritingError where stop.leavesWork && editor.draft != before {
                 if isDone?(editor) == true { return }
-                if round == Self.rounds { throw WritingError.unfinished }
+                if round == Self.rounds { throw stop }
             }
         }
     }

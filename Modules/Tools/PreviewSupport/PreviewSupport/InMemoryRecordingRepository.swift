@@ -10,6 +10,7 @@ public actor InMemoryRecordingRepository: RecordingRepository {
     private var deleteFailure: (any Error)?
     private let measuring: PlayedGate?
     private var isLocked = false
+    private var hidden: Set<Recording.ID> = []
 
     /// `sounds` has the seconds of sound that recordings which were cut short left behind. `measuring` holds the
     /// repository while it finds that out.
@@ -22,7 +23,7 @@ public actor InMemoryRecordingRepository: RecordingRepository {
     }
 
     public func recordings() -> [Recording] {
-        kept.sorted { $0.createdAt > $1.createdAt }
+        kept.filter { !hidden.contains($0.id) }.sorted { $0.createdAt > $1.createdAt }
     }
 
     public func create(_ recording: Recording) throws -> URL {
@@ -50,6 +51,11 @@ public actor InMemoryRecordingRepository: RecordingRepository {
     /// Makes the sounds unreadable, as a locked device does.
     public func lock(_ isLocked: Bool) {
         self.isLocked = isLocked
+    }
+
+    /// Leaves recordings out of the list, as a locked device does with those whose details it can't read.
+    public func hide(_ ids: Set<Recording.ID>) {
+        hidden = ids
     }
 
     public func canOpenSound(of id: Recording.ID) -> Bool { !isLocked }

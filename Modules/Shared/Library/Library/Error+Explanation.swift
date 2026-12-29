@@ -43,10 +43,19 @@ extension Error {
             String(localized: "Your AI can't be reached. Check that this phone is online.")
         case WritingError.unfinished:
             String(localized: "This was more than your AI could write in one go.")
+        case WritingError.interrupted:
+            String(localized: "Your AI's answer was cut off on its way.")
+        case WritingError.pageNotOpened:
+            String(localized: """
+            The part of Retold that talks to your AI didn't open. If it doesn't open again, close Retold and reopen it.
+            """)
         case WritingError.stopped:
             String(localized: "You stopped the writing.")
+        // The system's own words name files and codes that mean nothing to a reader.
+        case _ where DomainError(self, otherwise: .notSaved) == .diskFull:
+            DomainError.diskFull.explanation
         default:
-            localizedDescription
+            String(localized: "Something in Retold didn't work. If it happens again, close Retold and reopen it.")
         }
     }
 }

@@ -83,12 +83,15 @@ struct SpeechSetupTests {
         #expect(speech.phase == .ready)
     }
 
-    @Test func aFailedDownloadCanBeTriedAgain() async {
-        let speech = makeSetup(
-            "uk", models: PlayedSpeechModels(step: .zero, failures: [DomainError.speechModelMissing])
-        )
+    @Test(arguments: [
+        (DomainError.speechModelMissing as any Error, "online"), (DomainError.diskFull, "600 MB"),
+        (CocoaError(.fileWriteOutOfSpace), "600 MB"), (DomainError.speechModelNotReady, "set up"),
+    ])
+    func aFailedDownloadSaysWhyAndCanBeTriedAgain(error: any Error, reason: String) async throws {
+        let speech = makeSetup("uk", models: PlayedSpeechModels(step: .zero, failures: [error]))
         await speech.prepare()
-        #expect(speech.phase == .failed)
+        guard case .failed(let failure) = speech.phase else { return _ = Issue.record("It didn't fail") }
+        #expect(SpeechSetup.explanation(of: failure).contains(reason))
 
         await speech.prepare()
 

@@ -10,7 +10,7 @@ final class RecorderViewModel {
         case cantStart(DomainError)
         case cantGoOn(DomainError)
         /// The recorder stopped by itself, and has what was told until then.
-        case brokeDown
+        case brokeDown(kept: Double)
         case cantDelete
     }
 
@@ -80,7 +80,7 @@ final class RecorderViewModel {
     }
 
     func recorderBrokeDown() {
-        problem = .brokeDown
+        problem = .brokeDown(kept: recorder.elapsed.rounded(.down))
     }
 
     /// Closes at once. The store keeps the story and has it written down while the teller goes on.

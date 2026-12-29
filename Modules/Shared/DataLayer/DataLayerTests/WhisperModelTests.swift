@@ -76,6 +76,19 @@ struct WhisperModelTests {
         #expect(await model.isReady)
     }
 
+    /// Its files were damaged after the download.
+    @Test func aModelThatNoLongerLoadsIsFetchedAgain() async throws {
+        let fetches = Log<Int>()
+        let model = makeModel { _ in fetches.add(1) }
+        _ = try await model.folder()
+
+        await #expect(throws: DomainError.speechModelNotReady) { _ = try await model.load() }
+
+        #expect(await !model.isReady)
+        _ = try await model.folder()
+        #expect(fetches.all.count == 2)
+    }
+
     /// The recording that waits for the model did nothing wrong, so it goes on once the model works.
     @Test(arguments: [
         (WhisperError.modelsUnavailable() as any Error, DomainError.speechModelNotReady),

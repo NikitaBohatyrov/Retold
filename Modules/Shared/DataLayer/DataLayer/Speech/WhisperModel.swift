@@ -54,9 +54,22 @@ public actor WhisperModel {
     }
 
     /// Loads the model for one job. It is not kept: it takes a few hundred megabytes, and no two jobs may share it.
-    nonisolated func load(from folder: URL) async throws -> sending WhisperKit {
-        try await WhisperDownload.load(from: folder, root: root)
+    ///
+    /// One that doesn't load is no longer trusted, so that the next one who needs it has it checked and repaired.
+    nonisolated func load() async throws -> sending WhisperKit {
+        let folder = try await folder()
+        do {
+            return try await WhisperDownload.load(from: folder, root: root)
+        } catch let error as CancellationError {
+            throw error
+        } catch {
+            let failure = WhisperDownload.explained(error)
+            if failure == .speechModelNotReady { await distrust() }
+            throw failure
+        }
     }
+
+    private func distrust() { try? FileManager.default.removeItem(at: marker) }
 
     /// Written last, so a download that was cut short is not taken for a model.
     private var marker: URL { root.appending(path: "\(variant).ready") }

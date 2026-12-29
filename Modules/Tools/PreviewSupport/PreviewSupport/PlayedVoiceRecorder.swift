@@ -37,8 +37,9 @@ public final class PlayedVoiceRecorder: VoiceRecorder {
         phase = .recording
     }
 
-    /// Ends the recording as a full disk would.
-    public func breakDown() {
+    /// Ends the recording as a full disk would, with the seconds that were written until then.
+    public func breakDown(kept: Double) {
+        elapsed = kept
         phase = .broken
     }
 

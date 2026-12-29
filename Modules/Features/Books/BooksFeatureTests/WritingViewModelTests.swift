@@ -49,6 +49,7 @@ struct WritingViewModelTests {
         await viewModel.keep()
 
         #expect(viewModel.isShowingSaveError)
+        #expect(viewModel.saveError.contains("free space"))
         #expect(viewModel.state == .review)
         #expect(viewModel.book == draft)
         #expect(viewModel.attempt == 0)

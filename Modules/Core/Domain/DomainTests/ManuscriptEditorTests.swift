@@ -32,6 +32,22 @@ struct ManuscriptEditorTests {
         #expect(editor.changes.count == 1)
     }
 
+    @Test func metadataTheAIRepeatsNeverReachesThePage() throws {
+        var editor = ManuscriptEditor(book: .fixture, recordings: [recording], readable: ["p-one"])
+        let line = "<!-- p:p-one rec:r-new t:01:00-02:30 -->"
+
+        _ = try editor.perform("edit_passage", ToolArguments(["id": "p-one", "text": "\(line)\nIt smelled of pine."]))
+        _ = try editor.perform("add_act", ToolArguments(["title": "<!-- act:a-new --> The sea"]))
+
+        #expect(editor.draft.passages[0].text == "It smelled of pine.")
+        #expect(editor.draft.acts.last?.title == "The sea")
+        #expect(throws: WritingError.self) {
+            try editor.perform("add_passage", ToolArguments([
+                "act": "a-one", "recording": "r-new", "from": "01:00", "to": "02:30", "text": line,
+            ]))
+        }
+    }
+
     @Test func readingAPassageDoesNotOpenItsNeighbours() throws {
         var editor = ManuscriptEditor(book: .fixture, recordings: [recording])
         _ = try editor.perform("read_passages", ToolArguments(["ids": "p-two"]))

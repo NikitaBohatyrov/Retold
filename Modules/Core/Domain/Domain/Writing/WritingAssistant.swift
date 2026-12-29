@@ -5,6 +5,7 @@ import Foundation
 public protocol WritingAssistant: AnyObject {
     typealias ToolHandler = (_ name: String, _ arguments: ToolArguments) throws -> String
 
-    /// Answers when the AI says the work is done. It throws `WritingError.unfinished` when the AI had to stop before.
+    /// Answers when the AI says the work is done. It throws `WritingError.unfinished` or
+    /// `.interrupted` when the AI had to stop before.
     func run(_ task: WritingTask, onTool: @escaping ToolHandler) async throws -> String
 }

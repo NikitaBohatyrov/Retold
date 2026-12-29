@@ -54,15 +54,25 @@ struct AppCoordinatorTests {
         #expect(coordinator.recordings.router.cover == .recorder)
     }
 
+    @Test func aStoryThatPlaysStopsBeforeANewOneIsRecorded() throws {
+        let player = PlayedVoicePlayer()
+        let coordinator = makeCoordinator(player: player)
+        player.play("r-boat", from: .temporaryDirectory, start: 0, end: nil)
+
+        coordinator.record()
+
+        #expect(player.playing == nil)
+    }
+
     /// What the app builds at launch, played, with the same settings each time.
-    private func makeCoordinator() -> AppCoordinator {
+    private func makeCoordinator(player: PlayedVoicePlayer = PlayedVoicePlayer()) -> AppCoordinator {
         let recordings = InMemoryRecordingRepository(SampleStories.recordings)
         return AppCoordinator(container: AppContainer(
             recordings: RecordingStore(repository: recordings, process: ProcessRecordingUseCase(
                 repository: recordings, transcriber: PlayedTranscriber(), digester: PlayedDigester()
             )),
             books: BookStore(repository: InMemoryBookRepository([SampleStories.book])),
-            recorder: PlayedVoiceRecorder(), player: PlayedVoicePlayer(),
+            recorder: PlayedVoiceRecorder(), player: player,
             write: WriteBookUseCase(assistant: SampleStories.assistant(pace: .zero)),
             aiConnect: AIConnectAssistant(siteKey: nil),
             speech: SpeechSetup(models: PlayedSpeechModels(step: .zero), defaults: defaults)

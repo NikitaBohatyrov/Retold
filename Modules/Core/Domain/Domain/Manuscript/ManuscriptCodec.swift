@@ -18,6 +18,8 @@ import Foundation
 ///
 ///     <!-- p:p-7f3a2c chat:yes -->
 ///
+/// The book's own line also lists what the person had taken out again (`out` and `outt`).
+///
 /// What the person asked of every later writing stands before the first act, each under `<!-- rule -->`.
 public enum ManuscriptCodec {
     public static func markdown(_ book: Book) -> String {
@@ -26,6 +28,7 @@ public enum ManuscriptCodec {
                 ("book", book.id), ("tone", book.tone.rawValue), ("cover", book.cover.rawValue),
                 ("created", String(Int(book.createdAt.timeIntervalSince1970))),
                 ("recs", list(book.recordingIDs)),
+                ("out", list(book.leftOut.map(\.recordingID))), ("outt", times(book.leftOut)),
             ]) + "\n# \(oneLine(book.title))",
         ]
         if !book.author.isEmpty {
@@ -40,9 +43,8 @@ public enum ManuscriptCodec {
     }
 
     public static func markdown(_ passage: Passage) -> String {
-        let times = passage.sources.map { "\(Timecode.text($0.start))-\(Timecode.text($0.end))" }
-        return comment([
-            ("p", passage.id), ("rec", list(passage.sources.map(\.recordingID))), ("t", list(times)),
+        comment([
+            ("p", passage.id), ("rec", list(passage.sources.map(\.recordingID))), ("t", times(passage.sources)),
             ("when", passage.when.map(token)), ("chat", passage.isFromChat ? "yes" : nil),
         ]) + "\n" + escaped(passage.text)
     }
@@ -81,7 +83,8 @@ public enum ManuscriptCodec {
                     id: id, title: "", tone: fields["tone"].flatMap(Tone.init) ?? .warm,
                     cover: fields["cover"].flatMap(CoverStyle.init) ?? .oxblood,
                     createdAt: fields["created"].flatMap(Double.init).map(Date.init(timeIntervalSince1970:)) ?? .now,
-                    recordingIDs: fields["recs"]?.split(separator: ",").map(String.init) ?? []
+                    recordingIDs: fields["recs"]?.split(separator: ",").map(String.init) ?? [],
+                    leftOut: sources(fields["out"], fields["outt"])
                 )
                 section = .book
             } else if fields["author"] != nil {
@@ -92,7 +95,7 @@ public enum ManuscriptCodec {
                 section = .act(id)
             } else if let id = fields["p"] {
                 var passage = Passage(id: id, when: fields["when"], text: "", isFromChat: fields["chat"] != nil)
-                passage.sources = sources(fields)
+                passage.sources = sources(fields["rec"], fields["t"])
                 section = .passage(passage)
             }
         }
@@ -119,9 +122,13 @@ public enum ManuscriptCodec {
         return Dictionary(pairs) { first, _ in first }
     }
 
-    private static func sources(_ fields: [String: String]) -> [Passage.Source] {
-        let recordings = fields["rec"]?.split(separator: ",").map(String.init) ?? []
-        let times = fields["t"]?.split(separator: ",") ?? []
+    private static func times(_ sources: [Passage.Source]) -> String? {
+        list(sources.map { "\(Timecode.text($0.start))-\(Timecode.text($0.end))" })
+    }
+
+    private static func sources(_ recordings: String?, _ times: String?) -> [Passage.Source] {
+        let recordings = recordings?.split(separator: ",").map(String.init) ?? []
+        let times = times?.split(separator: ",") ?? []
         return zip(recordings, times).compactMap { recording, time in
             let ends = time.split(separator: "-").compactMap { Timecode.seconds(String($0)) }
             guard ends.count == 2 else { return nil }

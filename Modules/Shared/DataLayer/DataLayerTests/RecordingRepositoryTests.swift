@@ -88,6 +88,20 @@ struct RecordingRepositoryTests {
         #expect(await repository.soundLength(of: "r-empty") == nil)
     }
 
+    /// The phone lost power, and the first part had not reached the disk yet.
+    @Test(arguments: [0, 1]) func aFirstPartThatWasLostDoesNotTakeTheOthersWithIt(kept: Int) async throws {
+        let sound = try await repository.create(Recording(id: "r-power", duration: 0))
+        for seconds in [6, 4] { try writeSound(seconds: seconds, to: SoundParts.next(after: sound)) }
+        try FileManager.default.removeItem(at: sound)
+        try Data().write(to: sound)
+        if kept > 0 { try writeSound(seconds: kept, to: sound) }
+
+        let length = try #require(await repository.soundLength(of: "r-power"))
+
+        #expect((Double(4 + kept)...Double(4 + kept) + 0.5).contains(length))
+        #expect(try readToTheEnd(sound) == length)
+    }
+
     @Test func aSoundOfAnEarlierVersionIsStillFound() async throws {
         let sound = try await repository.create(Recording(id: "r-old", duration: 0))
         let earlier = sound.deletingLastPathComponent().appending(path: "audio.m4a")
@@ -134,7 +148,7 @@ struct RecordingRepositoryTests {
 
     /// Writes a quiet noise the way the recorder does.
     private func writeSound(seconds: Int, to url: URL) throws {
-        let file = try AVAudioFile(forWriting: url, settings: LiveVoiceRecorder.settings)
+        let file = try AVAudioFile(forWriting: url, settings: LivePartRecorder.settings)
         for _ in 0..<seconds {
             let buffer = try #require(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 44_100))
             buffer.frameLength = 44_100

@@ -24,7 +24,9 @@ enum SoundParts {
             defer { try? whole.close() }
             let added = try FileHandle(forReadingFrom: part.url)
             defer { try? added.close() }
-            try whole.truncate(atOffset: part.start)
+            // A sound that lost its end in a crash is shorter than the part expects. Filling the gap would damage both.
+            let start = min(part.start, try whole.seekToEnd())
+            try whole.truncate(atOffset: start)
             do {
                 while let bytes = try added.read(upToCount: piece), !bytes.isEmpty {
                     try whole.write(contentsOf: bytes)
@@ -32,11 +34,18 @@ enum SoundParts {
                 try whole.synchronize()
             } catch {
                 // Half a copy would only take the last free space from everything else.
-                try? whole.truncate(atOffset: part.start)
+                try? whole.truncate(atOffset: start)
                 throw error
             }
             try FileManager.default.removeItem(at: part.url)
         }
+    }
+
+    /// Makes sure that what was written survives a crash of the whole device.
+    static func synchronize(_ file: URL) {
+        guard let handle = try? FileHandle(forWritingTo: file) else { return }
+        try? handle.synchronize()
+        try? handle.close()
     }
 
     /// The bytes in a file right now, or nil when there is no such file.

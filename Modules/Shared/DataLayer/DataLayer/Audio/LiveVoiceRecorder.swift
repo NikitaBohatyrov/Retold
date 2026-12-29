@@ -7,11 +7,6 @@ import Observation
 @MainActor
 @Observable
 public final class LiveVoiceRecorder: VoiceRecorder {
-    /// AAC, which with an `.aac` file becomes a stream that is readable up to its last packet at any moment.
-    nonisolated static let settings: [String: any Sendable] = [
-        AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44_100, AVNumberOfChannelsKey: 1,
-        AVEncoderBitRateKey: 64_000,
-    ]
     /// Readings without a running recorder, about a second of them, after which it is taken to have stopped by itself.
     /// A phone call stops it too, and the notice of that needs a moment to arrive.
     private static let patience = 12
@@ -22,21 +17,30 @@ public final class LiveVoiceRecorder: VoiceRecorder {
     public private(set) var levels: [Double] = []
 
     @ObservationIgnored private var sound: URL?
-    @ObservationIgnored private var recorder: AVAudioRecorder?
-    @ObservationIgnored private var failure = RecorderFailure()
+    @ObservationIgnored private var recorder: (any PartRecorder)?
+    @ObservationIgnored private let device: RecordingDevice
     /// The seconds told before the part that is recorded now.
     @ObservationIgnored private var earlier = 0.0
     @ObservationIgnored private var missedReadings = 0
+    /// When something else took the microphone, until the story goes on.
+    @ObservationIgnored private var interruptedAt: ContinuousClock.Instant?
     @ObservationIgnored private var growth = GrowthWatch()
     /// These follow the part that is recorded now.
     @ObservationIgnored private var partFollowers: [Task<Void, Never>] = []
     /// These follow the whole story.
     @ObservationIgnored private var storyFollowers: [Task<Void, Never>] = []
 
-    public init() {}
+    public convenience init() {
+        self.init(device: .live)
+    }
+
+    init(device: RecordingDevice) {
+        self.device = device
+    }
 
     public func start(writingTo url: URL) async throws {
-        guard await AVAudioApplication.requestRecordPermission() else { throw DomainError.microphoneDenied }
+        guard await device.isMicrophoneAllowed() else { throw DomainError.microphoneDenied }
+        guard device.hasRoom(url.deletingLastPathComponent()) else { throw DomainError.diskFull }
         sound = url
         elapsed = 0
         levels = []
@@ -62,7 +66,7 @@ public final class LiveVoiceRecorder: VoiceRecorder {
         storyFollowers = []
         sound = nil
         phase = .idle
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        device.returnMicrophone()
         return elapsed
     }
 
@@ -72,15 +76,8 @@ public final class LiveVoiceRecorder: VoiceRecorder {
         guard let sound else { throw DomainError.recordingFailed }
         do {
             // A phone call takes the session away, and it doesn't come back by itself.
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(
-                .playAndRecord, mode: .spokenAudio, options: [.defaultToSpeaker, .allowBluetoothHFP]
-            )
-            try session.setActive(true)
-            let recorder = try AVAudioRecorder(url: SoundParts.next(after: sound), settings: Self.settings)
-            recorder.isMeteringEnabled = true
-            failure = RecorderFailure()
-            recorder.delegate = failure
+            try device.takeMicrophone()
+            let recorder = try device.makePart(SoundParts.next(after: sound))
             guard recorder.record() else { throw DomainError.recordingFailed }
             self.recorder = recorder
         } catch {
@@ -88,6 +85,7 @@ public final class LiveVoiceRecorder: VoiceRecorder {
         }
         earlier = elapsed
         missedReadings = 0
+        interruptedAt = nil
         growth = GrowthWatch()
         phase = .recording
         followPart()
@@ -98,31 +96,37 @@ public final class LiveVoiceRecorder: VoiceRecorder {
         partFollowers.forEach { $0.cancel() }
         partFollowers = []
         recorder?.stop()
+        // The next part is named after the size of this one, so the size has to be on disk for good.
+        if let recorder { SoundParts.synchronize(recorder.url) }
         recorder = nil
     }
 
-    /// The recorder stopped by itself. What it wrote is kept, and the teller is told.
-    private func breakDown() {
+    /// The recorder stopped by itself. What it wrote is kept, and the teller is told how much that is. `written` is
+    /// the time that reached the file, when that is known to be less than what was told.
+    private func breakDown(written: Double? = nil) {
         guard phase == .recording else { return }
         endPart()
+        if let written { elapsed = written }
+        if sound.flatMap(SoundParts.size) ?? 0 == 0 { elapsed = 0 }
         phase = .broken
     }
 
     /// A recorder that stopped by itself says 0, which must not replace the time that was told.
     private func keepTime() {
-        elapsed = max(elapsed, earlier + (recorder?.currentTime ?? 0))
+        elapsed = max(elapsed, earlier + (recorder?.seconds ?? 0))
     }
 
     // MARK: - Following
 
     private func followPart() {
-        let meter = Task { [weak self] in
+        let meter = Task { [weak self, pace = device.pace] in
             while !Task.isCancelled {
                 self?.readMeter()
-                try? await Task.sleep(for: .milliseconds(80))
+                try? await Task.sleep(for: pace)
             }
         }
-        let failures = Task { [weak self, reports = failure.reports] in
+        let failures = Task { [weak self, reports = recorder?.failures] in
+            guard let reports else { return }
             for await _ in reports { self?.breakDown() }
         }
         partFollowers = [meter, failures]
@@ -137,23 +141,39 @@ public final class LiveVoiceRecorder: VoiceRecorder {
         }
         missedReadings = 0
         keepTime()
-        recorder.updateMeters()
-        let loudness = pow(10, Double(recorder.averagePower(forChannel: 0)) / 40)
-        levels = levels.suffix(59) + [min(1, max(0.04, loudness))]
-        if growth.hasStalled(size: SoundParts.size(of: recorder.url) ?? 0, at: elapsed - earlier) { breakDown() }
+        levels = levels.suffix(59) + [min(1, max(0.04, recorder.loudness))]
+        if growth.hasStalled(size: SoundParts.size(of: recorder.url) ?? 0, at: elapsed - earlier) {
+            breakDown(written: earlier + growth.grewAt)
+        }
+    }
+
+    private func interrupt() {
+        guard phase == .recording else { return }
+        pause()
+        interruptedAt = .now
+    }
+
+    /// Someone who let the phone ring in their pocket goes on telling, so the story has to go on as well.
+    private func endInterruption(mayGoOn: Bool) {
+        guard mayGoOn, let interruptedAt, interruptedAt.duration(to: .now) < device.ringing else { return }
+        // When the microphone isn't free after all, the story stays paused.
+        try? resume()
     }
 
     private func followStory() {
-        // A phone call pauses the story. The teller resumes it, since they may not be ready to go on.
-        let interruptions = Task { [weak self] in
-            let beginnings = NotificationCenter.default.notifications(named: AVAudioSession.interruptionNotification)
-                .compactMap { $0.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt }
-                .filter { $0 == AVAudioSession.InterruptionType.began.rawValue }
-            for await _ in beginnings { self?.pause() }
+        let interruptions = Task { [weak self, notices = device.notices] in
+            let changes = notices.notifications(named: AVAudioSession.interruptionNotification)
+                .compactMap(Interruption.init)
+            for await change in changes {
+                switch change {
+                case .began: self?.interrupt()
+                case .ended(let mayGoOn): self?.endInterruption(mayGoOn: mayGoOn)
+                }
+            }
         }
         // The system's audio restarted, and no recorder made before that works any more.
-        let resets = Task { [weak self] in
-            let restarts = NotificationCenter.default
+        let resets = Task { [weak self, notices = device.notices] in
+            let restarts = notices
                 .notifications(named: AVAudioSession.mediaServicesWereResetNotification).map { _ in }
             for await _ in restarts { self?.breakDown() }
         }

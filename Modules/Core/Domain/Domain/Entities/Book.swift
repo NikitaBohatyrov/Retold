@@ -11,12 +11,14 @@ public struct Book: Identifiable, Hashable, Sendable {
     public var recordingIDs: [Recording.ID]
     /// What the person asked of every later writing, such as a name that must never be printed.
     public var rules: [String]
+    /// What the person had taken out again of recordings whose rest can still be added.
+    public var leftOut: [Passage.Source]
     public var acts: [Act]
 
     public init(
         id: String = ShortID.make("b"), title: String, author: String = "", tone: Tone = .warm,
         cover: CoverStyle = .oxblood, createdAt: Date = .now, recordingIDs: [Recording.ID] = [], rules: [String] = [],
-        acts: [Act] = []
+        leftOut: [Passage.Source] = [], acts: [Act] = []
     ) {
         self.id = id
         self.title = title
@@ -27,6 +29,7 @@ public struct Book: Identifiable, Hashable, Sendable {
         self.createdAt = Date(timeIntervalSince1970: createdAt.timeIntervalSince1970.rounded(.down))
         self.recordingIDs = recordingIDs
         self.rules = rules
+        self.leftOut = leftOut
         self.acts = acts
     }
 

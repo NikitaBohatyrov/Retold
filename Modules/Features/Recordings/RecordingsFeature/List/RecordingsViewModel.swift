@@ -63,7 +63,7 @@ final class RecordingsViewModel {
         return switch speech.phase {
         case .preparing(let share): .init(share: share)
         case .missing(let megabytes): fetching ?? .missing(megabytes: megabytes)
-        case .failed: fetching ?? .failed
+        case .failed(let failure): fetching ?? .failed(SpeechSetup.explanation(of: failure))
         case .checking, .ready: nil
         }
     }
@@ -87,10 +87,9 @@ final class RecordingsViewModel {
     }
 
     func load() async {
-        await attempt {
-            try await bookStore.load()
-            try await store.load()
-        }
+        // Each on its own, so that trouble with a book never hides the stories.
+        await attempt { try await bookStore.load() }
+        await attempt { try await store.load() }
     }
 
     /// Goes on with a download the app was closed on, and then with the recordings that wait for it.

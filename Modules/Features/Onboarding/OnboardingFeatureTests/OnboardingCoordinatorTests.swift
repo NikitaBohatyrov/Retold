@@ -62,7 +62,7 @@ struct OnboardingCoordinatorTests {
         ) { isDone = true }
         coordinator.skip()
         try await #require(coordinator.preparation).value
-        #expect(coordinator.speech.phase == .failed)
+        #expect(coordinator.speech.phase == .failed(.speechModelMissing))
 
         coordinator.step = .language
         coordinator.goOn()

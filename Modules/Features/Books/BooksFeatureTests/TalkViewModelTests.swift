@@ -67,6 +67,7 @@ struct TalkViewModelTests {
         await viewModel.keepAndClose()
 
         #expect(viewModel.isShowingSaveError)
+        #expect(viewModel.saveError.contains("free space"))
         #expect(viewModel.talk.hasChanges)
         #expect(closings == 0)
     }

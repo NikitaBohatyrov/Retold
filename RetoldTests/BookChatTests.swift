@@ -26,6 +26,34 @@ extension AIConnectAssistantTests {
         #expect(try await assistant.page("return String(document.getElementById('connect').hidden)") == "true")
     }
 
+    @Test(.timeLimit(.minutes(1))) func theChatWaitsWhileItsToolWritesOnTheSamePage() async throws {
+        let assistant = PlayedPage.assistant(answer: """
+        (messages) => messages.at(-1).content === 'Retell it' ? say('Retold')
+          : messages.at(-1).role === 'tool'
+            ? say(JSON.stringify(messages.at(-1)).includes('Retold') ? 'It is simpler now.' : 'Nothing happened.')
+            : call('remove_passage', { id: 'p-one' })
+        """)
+
+        try await assistant.openChat(Self.chat("b-one")) { [weak assistant] _, _ in
+            try await assistant?.run(WritingTask(system: "", prompt: "Retell it"), onTool: { _, _ in "" }) ?? ""
+        }
+        try await assistant.ask("Make it simpler")
+
+        try await assistant.waitForChat(toSay: "It is simpler now.")
+    }
+
+    @Test(.timeLimit(.minutes(1))) func aChatOpensAlthoughThePagesAddressWasGone() async throws {
+        let assistant = PlayedPage.assistant(answer: "() => say('Hello')")
+        try await assistant.start()
+        assistant.listener?.cancel()
+        while assistant.listener != nil { try await Task.sleep(for: .milliseconds(10)) }
+
+        try await assistant.openChat(Self.chat("b-one")) { _, _ in "" }
+        try await assistant.ask("Hi")
+
+        try await assistant.waitForChat(toSay: "Hello")
+    }
+
     @Test(.timeLimit(.minutes(1))) func twoBooksNeverShareAConversation() async throws {
         let assistant = PlayedPage.assistant(answer: """
         (messages) => say('I know ' + messages.filter((message) => message.role === 'user').length)

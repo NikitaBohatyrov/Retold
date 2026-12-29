@@ -49,6 +49,8 @@ public final class RecordingsCoordinator {
     }
 
     public func record() {
+        // A story that still plays would be heard in the new one.
+        dependencies.player.stop()
         router.presentFullScreen(.recorder)
     }
 

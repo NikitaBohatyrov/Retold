@@ -46,7 +46,7 @@ struct ManuscriptEditor {
     }
 
     private mutating func addAct(_ arguments: ToolArguments) throws -> String {
-        let act = Act(title: try arguments.text("title"))
+        let act = Act(title: try prose("title", arguments))
         if let after = arguments.optionalText("after") {
             guard let index = after == "start" ? -1 : draft.acts.firstIndex(where: { $0.id == after }) else {
                 throw WritingError.badArguments("No act has the id \(after).")
@@ -65,7 +65,8 @@ struct ManuscriptEditor {
         }
         // In the chat, a passage told from a recording can hold something the person typed as well.
         let passage = Passage(
-            source: try told(arguments), when: try when(arguments), text: try arguments.text("text"), isFromChat: isChat
+            source: try told(arguments), when: try when(arguments), text: try prose("text", arguments),
+            isFromChat: isChat
         )
         var index = draft.acts[actIndex].passages.endIndex
         if let after = arguments.optionalText("after") {
@@ -89,7 +90,7 @@ struct ManuscriptEditor {
             throw WritingError.badArguments("Read passage \(id) with read_passages before you edit it.")
         }
         var changed = draft.acts[act].passages[passage]
-        changed.text = try arguments.text("text")
+        changed.text = try prose("text", arguments)
         changed.when = try when(arguments) ?? changed.when
         // The person asked for this text, so a later retelling must not bring back what the recordings said.
         if isChat { changed.isFromChat = true }
@@ -100,6 +101,17 @@ struct ManuscriptEditor {
         draft.acts[act].passages[passage] = changed
         edited.insert(id)
         return "Edited passage \(id)."
+    }
+
+    /// Words for the page. The AI reads passages with their metadata line and may repeat it, and what it repeats would
+    /// be printed.
+    func prose(_ name: String, _ arguments: ToolArguments) throws -> String {
+        let text = try arguments.text(name).replacing(/<!--.*?-->/.dotMatchesNewlines(), with: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else {
+            throw WritingError.badArguments("\(name) holds only metadata. Write the words the book prints.")
+        }
+        return text
     }
 
     /// The manuscript keeps a date as one word, so any other form would come back changed when the book is read again.

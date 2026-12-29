@@ -121,6 +121,30 @@ extension AIConnectAssistantTests {
         #expect(assistant.listener !== first)
     }
 
+    @Test func aPageThatDoesNotOpenIsNotTheAccountsFault() async {
+        let assistant = AIConnectAssistant(files: { throw CocoaError(.fileNoSuchFile) })
+
+        await #expect(throws: WritingError.pageNotOpened) {
+            try await assistant.run(WritingTask(system: "", prompt: "Write"), onTool: { _, _ in "" })
+        }
+    }
+
+    @Test func thePhoneStaysAwakeOnlyWhileTheAIWrites() async throws {
+        let assistant = PlayedPage.assistant(answer: """
+        (messages) => messages.at(-1).role === 'tool' ? say('Done') : call('add_act', { title: 'More' })
+        """)
+        let tool = WritingTool(name: "add_act", description: "Adds an act", parameters: [])
+        var wasAwake = false
+
+        _ = try await assistant.run(WritingTask(system: "", prompt: "Write", tools: [tool])) { _, _ in
+            wasAwake = UIApplication.shared.isIdleTimerDisabled
+            return "Added"
+        }
+
+        #expect(wasAwake)
+        #expect(!UIApplication.shared.isIdleTimerDisabled)
+    }
+
     @Test func aPageThatWasLostIsLoadedAgain() async throws {
         let assistant = PlayedPage.assistant(answer: "() => say('Done')")
         try await assistant.start()
@@ -135,7 +159,7 @@ extension AIConnectAssistantTests {
         ("account_signed_out", WritingError.notConnected), ("account_key_invalid", .notConnected),
         ("account_removed", .notConnected), ("no_account", .notConnected), ("account_no_credit", .outOfCredit),
         ("plan_inactive", .outOfCredit), ("plan_budget_spent", .outOfCredit), ("account_limit", .busy),
-        ("provider_unreachable", .offline), ("answer_interrupted", .unfinished), ("site_tools_failed", .failed("why")),
+        ("provider_unreachable", .offline), ("answer_interrupted", .interrupted), ("site_tools_failed", .failed("why")),
     ])
     func theSDKsFailuresAreUnderstood(code: String, error: WritingError) {
         #expect(throws: error) { try AITaskReply(ok: false, code: code, message: "why").answer() }

@@ -17,9 +17,9 @@ struct SpeechStatus: View {
                     share < 1 ? Text("Downloading the speech model") : Text("Getting the speech model ready")
                 }
             case .ready: Label("Ready to listen", systemImage: "checkmark")
-            case .failed:
+            case .failed(let failure):
                 RowOrColumn {
-                    Text("The speech model couldn't be downloaded.")
+                    Text(verbatim: SpeechSetup.explanation(of: failure))
                     Button("Try again") { Task { await speech.prepare() } }.buttonStyle(.bordered)
                 }
             }

@@ -34,6 +34,44 @@ struct UnfinishedWritingTests {
         #expect(draft.book.recordingIDs == ["r-boat", "r-bakery", "r-lighthouse"])
     }
 
+    /// Half of the boat is in the book, and the person had one part of it taken out.
+    @Test func whatThePersonTookOutIsNotWrittenAgainWithTheRest() async throws {
+        let assistant = PlayedWritingAssistant { _, _ in "Done" }
+        var book = SampleStories.book
+        book.acts[0].passages.append(Passage(
+            id: "p-brandy", source: .init(recordingID: "r-boat", start: 60, end: 120), text: "Two bottles."
+        ))
+        let write = WriteBookUseCase(assistant: assistant)
+        let talk = BookTalk(book: book, recordings: stories, write: write)
+
+        _ = try await talk.perform("remove_passage", ToolArguments(["id": "p-brandy"]))
+        _ = try await talk.perform("remove_passage", ToolArguments(["id": "p-fog"]))
+        // As it is after a relaunch.
+        let kept = try ManuscriptCodec.book(from: ManuscriptCodec.markdown(talk.draft))
+        _ = try await write.add([stories[0]], to: kept)
+
+        // The lighthouse is all in the book, so nothing of it can come back by itself.
+        #expect(kept.leftOut == [.init(recordingID: "r-boat", start: 60, end: 120)])
+        let prompt = try #require(assistant.tasks.first?.prompt)
+        #expect(prompt.contains("# Taken out by the person"))
+        #expect(prompt.contains("01:00-02:00"))
+    }
+
+    @Test func anAnswerCutOffOnItsWayIsTakenUpAgain() async throws {
+        var rounds = 0
+        let assistant = PlayedWritingAssistant { _, onTool in
+            rounds += 1
+            guard rounds == 1 else { return "Done" }
+            _ = try onTool("add_act", ToolArguments(["title": "The boat"]))
+            throw WritingError.interrupted
+        }
+
+        let draft = try await WriteBookUseCase(assistant: assistant).add([stories[0]], to: Book(title: "New"))
+
+        #expect(assistant.tasks.count == 2)
+        #expect(draft.unfinished == nil)
+    }
+
     @Test func nothingWrittenIsAFailureAndNotADraft() async {
         let assistant = PlayedWritingAssistant { _, _ in throw WritingError.offline }
 

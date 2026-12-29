@@ -4,7 +4,7 @@ import Foundation
 @MainActor
 public protocol VoiceRecorder: AnyObject {
     var phase: VoiceRecorderPhase { get }
-    /// The seconds told so far. It never goes back.
+    /// The seconds told so far. It goes back only when the recorder broke down and lost the last of them.
     var elapsed: Double { get }
     /// The latest loudness readings, 0 to 1, newest last.
     var levels: [Double] { get }

@@ -8,7 +8,7 @@ struct SpeechModelRow: View {
         case downloading(Double)
         /// Downloaded, and being fitted to the device.
         case settingUp
-        case failed
+        case failed(String)
 
         init(share: Double) {
             self = share < 1 ? .downloading(share) : .settingUp
@@ -34,11 +34,9 @@ struct SpeechModelRow: View {
             case .settingUp:
                 Label { Text("Getting the speech model ready") } icon: { ProgressView() }
                 Text("This happens once and can take a minute or more. You can record already.").font(.footnote)
-            case .failed:
-                Text("""
-                The speech model couldn't be downloaded or set up. You can record already, and your stories are \
-                written down once it is here.
-                """)
+            case .failed(let reason):
+                Text(verbatim: reason)
+                Text("You can record already. Your stories are written down once it is here.").font(.footnote)
                 Button("Try again", action: onDownload)
                     .buttonStyle(.bordered).foregroundStyle(.tint)
             }

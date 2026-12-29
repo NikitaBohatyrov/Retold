@@ -91,12 +91,21 @@ enum WritingPrompt {
                 "\(passage.id): \(Timecode.text($0.start))-\(Timecode.text($0.end))"
             }
         }
-        guard !lines.isEmpty else { return "" }
-        return """
+        let leftOut = book.leftOut.filter { $0.recordingID == recording.id }.map {
+            "\(Timecode.text($0.start))-\(Timecode.text($0.end))"
+        }
+        let isWritten = lines.isEmpty ? "" : """
 
         # Already written from this recording
         Part of it is in the book. Add only what is missing, and never tell a moment twice.
         \(lines.joined(separator: "\n"))
+
+        """
+        return leftOut.isEmpty ? isWritten : isWritten + """
+
+        # Taken out by the person
+        They do not want these parts of the recording in the book. Never write them.
+        \(leftOut.joined(separator: "\n"))
 
         """
     }

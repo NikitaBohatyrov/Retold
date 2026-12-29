@@ -53,10 +53,12 @@ public actor LiveRecordingRepository: RecordingRepository {
     }
 
     public func soundLength(of id: Recording.ID) -> Double? {
-        guard let url = sound(of: id), let size = SoundParts.size(of: url), size > 0 else { return nil }
+        guard let url = sound(of: id) else { return nil }
         // Without room to join them, the parts are measured one by one.
         try? SoundParts.join(into: url)
-        let parts = (try? SoundParts.parts(of: url).map(\.url)) ?? []
+        // A story without sound is deleted, so only what is known to be empty counts as that.
+        guard let parts = try? SoundParts.parts(of: url).map(\.url) else { return 0 }
+        if SoundParts.size(of: url) == 0, parts.isEmpty { return nil }
         return ([url] + parts).map(Self.seconds).reduce(0, +)
     }
 
