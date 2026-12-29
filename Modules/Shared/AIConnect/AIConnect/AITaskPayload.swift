@@ -28,13 +28,8 @@ nonisolated struct AITaskPayload: Encodable {
     let maxSteps: Int
     let maxToolCalls: Int
 
-    init(_ task: WritingTask) {
-        id = task.id.uuidString
-        system = task.system
-        prompt = task.prompt
-        maxSteps = task.maxSteps
-        maxToolCalls = task.maxToolCalls
-        tools = task.tools.map { tool in
+    static func tools(_ tools: [WritingTool]) -> [Tool] {
+        tools.map { tool in
             Tool(name: tool.name, description: tool.description, inputSchema: Schema(
                 properties: Dictionary(uniqueKeysWithValues: tool.parameters.map {
                     ($0.name, Property(type: $0.kind.rawValue, description: $0.description))
@@ -42,6 +37,15 @@ nonisolated struct AITaskPayload: Encodable {
                 required: tool.parameters.filter(\.isRequired).map(\.name)
             ))
         }
+    }
+
+    init(_ task: WritingTask) {
+        id = task.id.uuidString
+        system = task.system
+        prompt = task.prompt
+        maxSteps = task.maxSteps
+        maxToolCalls = task.maxToolCalls
+        tools = Self.tools(task.tools)
     }
 
     func json() throws -> String {

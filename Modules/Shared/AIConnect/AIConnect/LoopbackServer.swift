@@ -1,6 +1,7 @@
 import Domain
 import Foundation
 import Network
+import WebKit
 
 /// Serves the bundled AI page to the app's own web view at `http://localhost:<port>`.
 ///
@@ -19,12 +20,22 @@ nonisolated final class LoopbackServer: Sendable {
     private let files: [String: File]
     private let queue = DispatchQueue(label: "com.retold.loopback")
 
+    /// Whether a page address is one of ours.
+    static func serves(_ url: URL) -> Bool {
+        url.scheme == "http" && url.host() == "localhost" && url.port == Int(port)
+    }
+
+    @MainActor static func isOrigin(_ origin: WKSecurityOrigin) -> Bool {
+        origin.protocol == "http" && origin.host == "localhost" && origin.port == Int(port)
+    }
+
     init(files: [String: File]) {
         self.files = files
     }
 
-    /// Starts listening and returns the listener once it is ready. The caller keeps it alive.
-    func start() async throws -> NWListener {
+    /// Starts listening and returns the listener once it is ready. The caller keeps it alive, and `onStop` tells when
+    /// it ended.
+    func start(onStop: @escaping @Sendable (NWListener) -> Void) async throws -> NWListener {
         let parameters = NWParameters.tcp
         parameters.requiredInterfaceType = .loopback
         parameters.allowLocalEndpointReuse = true
@@ -35,7 +46,13 @@ nonisolated final class LoopbackServer: Sendable {
             receive(on: connection, buffer: Data())
         }
         let states = AsyncStream<NWListener.State> { continuation in
-            listener.stateUpdateHandler = { continuation.yield($0) }
+            listener.stateUpdateHandler = { [weak listener] state in
+                continuation.yield(state)
+                switch state {
+                case .failed, .cancelled: if let listener { onStop(listener) }
+                default: break
+                }
+            }
         }
         listener.start(queue: queue)
         for await state in states {

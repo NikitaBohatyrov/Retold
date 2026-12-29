@@ -3,13 +3,18 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/bridge.ts src/callback.ts --bundle --format=iife --target=safari18 --minify --outdir=../Modules/Shared/AIConnect/AIConnect/Resources/AIPage && cp src/index.html src/callback.html ../Modules/Shared/AIConnect/AIConnect/Resources/AIPage/",
+    "build": "node build.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@tensorpass/aiconnect": "0.1.30"
+    "@tensorpass/aiconnect": "0.1.30",
+    "@tensorpass/aiconnect-react": "0.1.30",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "esbuild": "0.28.2",
     "typescript": "7.1.2"
   }

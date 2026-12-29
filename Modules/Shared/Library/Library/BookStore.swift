@@ -45,7 +45,7 @@ public final class BookStore {
     }
 
     public func books(using recording: Recording.ID) -> [Book] {
-        books.filter { $0.recordingIDs.contains(recording) }
+        books.filter { $0.usedRecordingIDs.contains(recording) }
     }
 
     public subscript(id: Book.ID) -> Book? {

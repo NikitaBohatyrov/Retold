@@ -46,7 +46,7 @@ struct ReaderViewModelTests {
         return ReaderViewModel(
             id: "b-harbour", books: books, recordings: store, player: player,
             bookmark: Bookmark(),
-            outputs: .init(onEditDetails: {}, onWrite: { _ in }, onPrint: {}, onClose: {})
+            outputs: .init(onEditDetails: {}, onWrite: { _ in }, onTalk: {}, onPrint: {}, onClose: {})
         )
     }
 }

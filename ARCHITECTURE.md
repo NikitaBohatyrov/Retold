@@ -15,12 +15,13 @@ Read this before adding or moving code. When a decision changes, update this fil
 | `Core/` | `Domain` | Recordings, books, the manuscript format, the AI's editing rules, protocols for everything outside |
 | | `Navigation` | `Router` |
 | `Shared/` | `DataLayer` | Files, microphone, playback, transcription, summaries |
-| | `AIConnect` | TensorPass's AI Connect SDK as a `WritingAssistant`, and its "Connect your AI" screen |
+| | `AIConnect` | TensorPass's AI Connect SDK as a `WritingAssistant`, its "Connect your AI" screen and its chat |
 | | `Library` | The recordings and books in memory, which every feature reads |
 | | `DesignSystem` | Colours, spacing, shared components |
 | | `Publishing` | A book as pages: cover, page layout, print PDF, web copy |
-| `Features/` | `RecordingsFeature` | Recorder, list, one recording |
-| | `BooksFeature` | Shelf, book, writing and review, reader |
+| `Features/` | `OnboardingFeature` | The introduction, and what is needed before the first story |
+| | `RecordingsFeature` | Recorder, list, one recording |
+| | `BooksFeature` | Shelf, book, writing and review, reader, the chat about a book |
 | `Tools/` | `PreviewSupport` | Sample stories and played services, in debug builds only |
 
 The app target holds the composition root (`AppContainer`), `AppCoordinator`, `RootView` and app resources.
@@ -43,6 +44,7 @@ The app target holds the composition root (`AppContainer`), `AppCoordinator`, `R
 |---|---|---|
 | 2026-12-29 | One package, many targets | The compiler holds the boundaries, with one manifest to read |
 | 2026-12-29 | AI Connect's tests stay in the app's test target | A web view needs a running app |
+| 2026-12-29 | `AppCoordinator`'s tests stay there too | They need the app's own types |
 | 2026-12-29 | Books are Markdown files, not a database | The same text is what the AI reads and edits |
 | 2026-12-29 | Stories are recorded as `.aac` streams, not `.m4a` | One that was cut short still plays up to its last packet |
 | 2026-12-29 | Every pause ends a file, and the parts are joined afterwards | A recorder that a phone call stopped could write over its file |
@@ -50,3 +52,8 @@ The app target holds the composition root (`AppContainer`), `AppCoordinator`, `R
 | 2026-12-29 | `RecordingStore` owns all work on recordings, one at a time | Leaving a screen stops nothing, and only one speech model is in memory |
 | 2026-12-30 | Whisper is the only transcription engine | It was the more accurate in our comparison and knows about a hundred languages. Everyone downloads its 217 MB once |
 | 2026-12-30 | Whisper's first load belongs to its download | It took 33 seconds on a Mac, and the first story shouldn't wait for that |
+| 2026-12-30 | The AI account's private key stays in the web view's storage | AI Connect keeps it there and its store holds text, so a Keychain copy would still reach the page. iOS keeps the storage inside the app and locked with the phone. Only our own page can load, and only that page can call Swift |
+| 2026-12-30 | Writing that stops early gives back a draft of what is done | Every step is paid for from the reader's own plan. They keep the finished part and continue with the rest |
+| 2026-12-30 | "Talk to your book" is AI Connect's own React chat on our page | It shares the client and the sign-in with the writing. The Web Components build brings a client of its own. It is a separate script that loads when the chat opens |
+| 2026-12-30 | The chat edits a draft in `BookTalk`, and a new style for a chapter is a writing task of its own | The chat has six steps and eight tool calls per answer, which a chapter does not fit in |
+| 2026-12-30 | Rules and what the person typed in the chat are kept in the manuscript (`<!-- rule -->`, `chat:yes`) | Every later writing has to know them, and a retelling must not undo them. Older books simply have neither |

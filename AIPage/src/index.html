@@ -2,20 +2,28 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Connect your AI</title>
+<!-- What the AI writes is shown here. It can point nowhere: nothing but this page's own files is loaded. -->
+<meta http-equiv="Content-Security-Policy"
+  content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;
+    font-src 'self' data:; connect-src 'self' https:; base-uri 'none'; form-action 'none'">
+<title>Your AI</title>
 <style>
   :root { color-scheme: light dark; --paper: transparent; --ink: #2e211c; --accent: #7b2436; --on: #fff; }
   @media (prefers-color-scheme: dark) { :root { --ink: #ede4da; --accent: #e58a98; --on: #1f1a18; } }
+  html { -webkit-text-size-adjust: 100%; }
   body { margin: 0; padding: 24px; background: var(--paper); color: var(--ink); font: -apple-system-body; }
-  h1 { font: 600 1.7em ui-serif, Georgia, serif; margin: 0 0 8px; }
-  p { line-height: 1.45; margin: 0 0 20px; }
-  button { display: block; width: 100%; min-height: 52px; margin: 0 0 12px; border: 0; border-radius: 16px;
+  #connect h1 { font: 600 1.7em ui-serif, Georgia, serif; margin: 0 0 8px; }
+  #connect p { line-height: 1.45; margin: 0 0 20px; }
+  #connect button { display: block; width: 100%; min-height: 52px; margin: 0 0 12px; border: 0; border-radius: 16px;
     background: var(--accent); color: var(--on); font: -apple-system-headline; }
-  button.plain { background: transparent; color: var(--accent); }
+  #connect button.plain { background: transparent; color: var(--accent); }
 </style>
-<h1>Who should write with you?</h1>
-<p id="status" role="status">Checking your connection…</p>
-<div id="actions"></div>
+<main id="connect">
+  <h1>Who should write with you?</h1>
+  <p id="status" role="status">Checking your connection…</p>
+  <div id="actions"></div>
+</main>
+<div id="chat"></div>
 <script src="/config.js"></script>
-<script src="/bridge.js"></script>
+<script type="module" src="/bridge.js"></script>
 </html>

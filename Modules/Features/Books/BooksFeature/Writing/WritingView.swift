@@ -63,22 +63,21 @@ struct WritingView: View {
                 ProgressView()
                 Text(step).font(.system(.callout, design: .serif)).lineLimit(2)
                 Spacer(minLength: 0)
-                Button("Stop", action: viewModel.close)
+                Button("Stop", action: viewModel.stop)
             }
             .padding(.horizontal, Spacing.m).padding(.vertical, Spacing.s)
             .glassEffect()
             .frame(maxWidth: 520)
         } else {
-            GlassEffectContainer(spacing: Spacing.s) {
-                HStack(spacing: Spacing.s) {
-                    Button("Discard", action: viewModel.close).buttonStyle(.glass)
-                    if viewModel.canCompare {
-                        Toggle("Before", isOn: $viewModel.showsBefore).toggleStyle(.button).buttonStyle(.glass)
-                    }
-                    Button("Keep") { Task { await viewModel.keep() } }.mainButton()
+            VStack(spacing: Spacing.s) {
+                if let note = viewModel.unfinishedNote {
+                    UnfinishedNote(text: note, onConnect: viewModel.needsAccount ? { viewModel.connect() } : nil)
                 }
-                .controlSize(.large)
-                .disabled(viewModel.isSaving)
+                ReviewBar(
+                    showsBefore: $viewModel.showsBefore, canCompare: viewModel.canCompare, isSaving: viewModel.isSaving,
+                    onContinue: viewModel.unfinished == nil ? nil : { viewModel.retry() },
+                    onDiscard: viewModel.close, onKeep: viewModel.keep
+                )
             }
         }
     }

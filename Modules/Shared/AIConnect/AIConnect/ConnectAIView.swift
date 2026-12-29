@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// "Connect your AI": the AI page itself, with the provider's sign-in window over it while it is open.
+/// "Connect your AI", as a screen of its own.
 public struct ConnectAIView: View {
     let assistant: AIConnectAssistant
     let onDone: () -> Void
-    @State private var error: String?
+    @State private var hasFailed = false
+    @State private var attempt = 0
 
     public init(assistant: AIConnectAssistant, onDone: @escaping () -> Void) {
         self.assistant = assistant
@@ -12,28 +13,29 @@ public struct ConnectAIView: View {
     }
 
     public var body: some View {
-        ZStack {
-            HostedWebView(webView: assistant.webView)
-            if let window = assistant.signInWindow {
-                HostedWebView(webView: window).background(.background)
-            }
-        }
-        .ignoresSafeArea(edges: .bottom)
-        .navigationTitle("Your AI")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) { Button("Done", systemImage: "checkmark", action: onDone) }
-            if assistant.signInWindow != nil {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Back", systemImage: "chevron.backward", action: assistant.closeSignIn)
+        ConnectAIPage(assistant: assistant)
+            .opacity(hasFailed ? 0 : 1)
+            .overlay { if hasFailed { AIPageFailure { attempt += 1 } } }
+            .navigationTitle("Your AI")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done", systemImage: "checkmark") {
+                        assistant.leaveSignIn()
+                        onDone()
+                    }
                 }
             }
-        }
-        .task {
-            do { try await assistant.start() } catch { self.error = error.localizedDescription }
-        }
-        .overlay {
-            if let error { ContentUnavailableView("Can't open this", systemImage: "wifi.slash", description: Text(error)) }
+            // A new attempt, and a page iOS ended while the reader was away, both load the page again.
+            .task(id: [attempt, assistant.pageLosses]) { await load() }
+    }
+
+    private func load() async {
+        do {
+            try await assistant.start()
+            hasFailed = false
+        } catch {
+            hasFailed = !Task.isCancelled
         }
     }
 }

@@ -9,9 +9,7 @@ import WebKit
 @Suite(.serialized)
 struct AIConnectAssistantTests {
     @Test func aPageWithNoAccountReportsNotConnected() async throws {
-        let assistant = AIConnectAssistant(
-            files: { try AIPageFiles.bundled(siteKey: nil) }, userScripts: [Self.script("localStorage.clear();")]
-        )
+        let assistant = AIConnectAssistant(files: { try AIPageFiles.bundled(siteKey: nil) })
 
         await #expect(throws: WritingError.notConnected) {
             try await assistant.run(WritingTask(system: "", prompt: "Hello"), onTool: { _, _ in "" })
@@ -59,7 +57,6 @@ struct AIConnectAssistantTests {
 
     /// A made-up OpenRouter sign-in, whose first answer calls the tool and whose second reads the result.
     private static let playedProvider = """
-    localStorage.clear();
     localStorage.setItem('aiconnect:web-account', JSON.stringify({ account: 'openrouter', key: 'test-not-a-key' }));
     const sse = (deltas) => new Response(deltas.map((d) => 'data: ' + JSON.stringify(d) + '\\n\\n').join('')
       + 'data: [DONE]\\n\\n', { status: 200, headers: { 'content-type': 'text/event-stream' } });

@@ -29,6 +29,9 @@ final class AppCoordinator {
         books: container.books, recordings: container.recordings, player: container.player, write: container.write,
         connectAI: { [assistant = container.aiConnect] onDone in
             AnyView(ConnectAIView(assistant: assistant, onDone: onDone))
+        },
+        chat: { [assistant = container.aiConnect] setup, onTool in
+            AnyView(ChatView(assistant: assistant, setup: setup, onTool: onTool))
         }
     ))
 

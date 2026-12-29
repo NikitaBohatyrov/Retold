@@ -1,0 +1,62 @@
+/* AI Connect's chat in Retold's paper, ink and cloth (DesignSystem's colours). */
+@import '@tensorpass/aiconnect-react/styles.css';
+
+:root {
+  --aic-font: -apple-system, system-ui, sans-serif;
+  --aic-ink: #2e211c;
+  --aic-muted: #6f6058;
+  --aic-surface: #f8f5ef;
+  --aic-ground: #efe9df;
+  --aic-border: #e0d7ca;
+  --aic-accent: #7b2436;
+  --aic-accent-ink: #ffffff;
+  --aic-cyan: #b9731a;
+  --aic-cyan-soft: #d3a05a;
+  --aic-cyan-faint: #f0dfc4;
+  --aic-halo: #f5ead8;
+  --aic-chip: #fffdf9;
+  --aic-chip-ink: #2e211c;
+  --aic-stripe: #2e211c;
+  --aic-danger: #a62a1c;
+  --aic-focus: #8a5410;
+  --aic-field-edge: #8c7d72;
+  --aic-inline-height: 100dvh;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --aic-ink: #ede4da;
+    --aic-muted: #ab9d92;
+    --aic-surface: #1f1a18;
+    --aic-ground: #171311;
+    --aic-border: #3a312c;
+    --aic-accent: #6e2131;
+    --aic-accent-ink: #ffffff;
+    --aic-cyan: #ebb04e;
+    --aic-cyan-soft: #b98a3c;
+    --aic-cyan-faint: #46371c;
+    --aic-halo: #2c241b;
+    --aic-chip: #2a2320;
+    --aic-chip-ink: #ede4da;
+    --aic-stripe: #0f0c0b;
+    --aic-danger: #ff9a86;
+    --aic-focus: #ebb04e;
+    --aic-field-edge: #8a7c72;
+    color-scheme: dark;
+  }
+}
+
+/* The sheet is the frame. */
+body[data-chat] { margin: 0; padding: 0; background: var(--aic-surface); overflow: hidden; }
+body[data-chat] .aic-inline { border: 0; border-radius: 0; box-shadow: none; }
+.aic-head-title, .aic-intro { font-family: ui-serif, Georgia, serif; }
+
+/* What a tool is called with is ids and the whole new text, which the reader sees on the pages instead. */
+.aic-tool-args { display: none; }
+.aic-tool-label { white-space: normal; }
+
+/* AI Connect offers to open its page in a browser that has AI Wallet. This page is inside the app and nowhere else. */
+a[href^='x-safari-'], a[href^='https://tensorpass.app/open'] { display: none; }
+
+/* Large text leaves room for few words. */
+@media (max-width: 300px) { .aic-intro { font-size: 1.1rem; } }

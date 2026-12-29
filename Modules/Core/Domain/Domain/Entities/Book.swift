@@ -9,23 +9,33 @@ public struct Book: Identifiable, Hashable, Sendable {
     public var cover: CoverStyle
     public var createdAt: Date
     public var recordingIDs: [Recording.ID]
+    /// What the person asked of every later writing, such as a name that must never be printed.
+    public var rules: [String]
     public var acts: [Act]
 
     public init(
         id: String = ShortID.make("b"), title: String, author: String = "", tone: Tone = .warm,
-        cover: CoverStyle = .oxblood, createdAt: Date = .now, recordingIDs: [Recording.ID] = [], acts: [Act] = []
+        cover: CoverStyle = .oxblood, createdAt: Date = .now, recordingIDs: [Recording.ID] = [], rules: [String] = [],
+        acts: [Act] = []
     ) {
         self.id = id
         self.title = title
         self.author = author
         self.tone = tone
         self.cover = cover
-        self.createdAt = createdAt
+        // To the second, as the manuscript writes it, so that a book is the same after it was read back.
+        self.createdAt = Date(timeIntervalSince1970: createdAt.timeIntervalSince1970.rounded(.down))
         self.recordingIDs = recordingIDs
+        self.rules = rules
         self.acts = acts
     }
 
     public var passages: [Passage] { acts.flatMap(\.passages) }
+    /// Every recording this book tells from. One that was worked in only halfway is not in `recordingIDs` yet, so that
+    /// the rest of it can still be added.
+    public var usedRecordingIDs: Set<Recording.ID> {
+        Set(recordingIDs).union(passages.flatMap(\.sources).map(\.recordingID))
+    }
     public var isEmpty: Bool { acts.allSatisfy(\.passages.isEmpty) }
 
     public func location(of passageID: Passage.ID) -> (act: Int, passage: Int)? {
