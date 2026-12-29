@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Connect your AI</title>
+<style>
+  :root { color-scheme: light dark; --paper: #faf4ea; --ink: #33261d; --accent: #a84b2f; --on: #fffaf3; }
+  @media (prefers-color-scheme: dark) { :root { --paper: #1e1814; --ink: #f1e6d8; --accent: #e8916d; --on: #1e1814; } }
+  body { margin: 0; padding: 24px; background: var(--paper); color: var(--ink); font: -apple-system-body; }
+  h1 { font: 600 1.7em ui-serif, Georgia, serif; margin: 0 0 8px; }
+  p { line-height: 1.45; margin: 0 0 20px; }
+  button { display: block; width: 100%; min-height: 52px; margin: 0 0 12px; border: 0; border-radius: 16px;
+    background: var(--accent); color: var(--on); font: -apple-system-headline; }
+  button.plain { background: transparent; color: var(--accent); }
+</style>
+<h1>Who should write with you?</h1>
+<p id="status" role="status">Checking your connection…</p>
+<div id="actions"></div>
+<script src="/config.js"></script>
+<script src="/bridge.js"></script>
+</html>

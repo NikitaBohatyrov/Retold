@@ -1,0 +1,16 @@
+{
+  "name": "retold-ai-page",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/bridge.ts src/callback.ts --bundle --format=iife --target=safari18 --minify --outdir=../Retold/Resources/AIPage && cp src/index.html src/callback.html ../Retold/Resources/AIPage/",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tensorpass/aiconnect": "0.1.30"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
+  }
+}
