@@ -102,7 +102,7 @@ The AI page is already built into the app. To change it, edit `AIPage/src` and r
 
 ## Credits
 
-Retold was built with Claude Code and [iOS Agent Skills](https://github.com/NikitaBohatyrov/ios-agent-skills), my open
+Retold was built with [iOS Agent Skills](https://github.com/NikitaBohatyrov/ios-agent-skills), my open
 source set of skills for coding agents:
 
 - **Structure and review:** `ios-architecture` for the modules and coordinators, `ios-review-loop` for the rounds of
