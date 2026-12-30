@@ -53,6 +53,20 @@ final class LiveVoiceRecorderTests {
         #expect(parts.count == 2)
     }
 
+    @Test func aMicrophoneThatIsFreeALittleLateIsTakenThen() async throws {
+        let recorder = try await startedRecorder()
+        try await hear(60, with: recorder)
+        try await interrupt(recorder)
+        isMicrophoneTaken = true
+        endInterruption()
+        try await Task.sleep(for: .milliseconds(30))
+        #expect(recorder.phase == .paused)
+
+        isMicrophoneTaken = false
+
+        try await until { recorder.phase == .recording }
+    }
+
     @Test func afterACallTheTellerDecidesWhenToGoOn() async throws {
         let recorder = try await startedRecorder(ringing: .zero)
         try await hear(60, with: recorder)
@@ -101,6 +115,18 @@ final class LiveVoiceRecorderTests {
         try await until { recorder.phase == .broken }
         #expect(recorder.elapsed == 60)
         #expect(recorder.stop() == 60)
+    }
+
+    /// The system may report the full disk before the file has stood still for long.
+    @Test func whatWasNotWrittenBeforeAFailureDoesNotCount() async throws {
+        let recorder = try await startedRecorder()
+        try await hear(60, with: recorder)
+        try await hear(20, isKept: false, with: recorder)
+
+        parts[0].fail()
+
+        try await until { recorder.phase == .broken }
+        #expect(recorder.elapsed == 60)
     }
 
     @Test func aStoryOfWhichNothingWasWrittenHasNoLength() async throws {
@@ -175,9 +201,9 @@ final class LiveVoiceRecorderTests {
     }
 
     /// Returns once the recorder has noticed what was told.
-    private func hear(_ seconds: Double, with recorder: LiveVoiceRecorder) async throws {
+    private func hear(_ seconds: Double, isKept: Bool = true, with recorder: LiveVoiceRecorder) async throws {
         let before = recorder.elapsed
-        try parts.last?.hear(seconds)
+        try parts.last?.hear(seconds, isKept: isKept)
         try await until { recorder.elapsed == before + seconds }
     }
 

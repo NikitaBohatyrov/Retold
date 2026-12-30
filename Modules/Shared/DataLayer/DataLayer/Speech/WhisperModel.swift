@@ -74,14 +74,30 @@ public actor WhisperModel {
     /// Written last, so a download that was cut short is not taken for a model.
     private var marker: URL { root.appending(path: "\(variant).ready") }
 
+    /// Written when the files were thrown away because no model came of them.
+    private var repair: URL { root.appending(path: "\(variant).repair") }
+
+    /// The files are all there and still no model. One of them may be damaged, and a download keeps the files it has,
+    /// so they are thrown away. When that didn't help either, it isn't the files: on some device the model may never load,
+    /// and every story that waits for it would download it again. So it is done once a day at most.
+    private func clearForRepair() {
+        let last = try? FileManager.default.attributesOfItem(atPath: repair.path(percentEncoded: false))[.creationDate]
+        if let last = last as? Date, last.timeIntervalSinceNow > -86_400 { return }
+        try? FileManager.default.removeItem(at: repair)
+        guard (try? Data().write(to: repair)) != nil else { return }
+        try? FileManager.default.removeItem(at: root.appending(path: "models"))
+    }
+
     private func start() {
         share = 0
         download = Task {
             do {
                 try await fetch { share in Task { await self.report(share) } }
                 try Data().write(to: marker)
+                try? FileManager.default.removeItem(at: repair)
                 end(nil)
             } catch {
+                if error as? DomainError == .speechModelNotReady { clearForRepair() }
                 end(error)
             }
         }

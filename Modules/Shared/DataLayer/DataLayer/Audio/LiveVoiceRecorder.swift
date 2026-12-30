@@ -10,6 +10,8 @@ public final class LiveVoiceRecorder: VoiceRecorder {
     /// Readings without a running recorder, about a second of them, after which it is taken to have stopped by itself.
     /// A phone call stops it too, and the notice of that needs a moment to arrive.
     private static let patience = 12
+    /// How often a story tries to go on after the phone rang, about a second apart.
+    private static let attempts = 10
 
     public private(set) var phase = VoiceRecorderPhase.idle
     public private(set) var elapsed = 0.0
@@ -101,13 +103,15 @@ public final class LiveVoiceRecorder: VoiceRecorder {
         recorder = nil
     }
 
-    /// The recorder stopped by itself. What it wrote is kept, and the teller is told how much that is. `written` is
-    /// the time that reached the file, when that is known to be less than what was told.
-    private func breakDown(written: Double? = nil) {
+    /// The recorder stopped by itself. What it wrote is kept, and the teller is told how much that is.
+    private func breakDown() {
         guard phase == .recording else { return }
+        let part = recorder?.url
         endPart()
-        if let written { elapsed = written }
-        if sound.flatMap(SoundParts.size) ?? 0 == 0 { elapsed = 0 }
+        // A recorder that could still write put down its last seconds when it was stopped. On a full disk it couldn't,
+        // and they are lost.
+        let isComplete = part.flatMap(SoundParts.size).map { $0 > growth.size } ?? false
+        if !isComplete { elapsed = min(elapsed, earlier + growth.grewAt) }
         phase = .broken
     }
 
@@ -142,9 +146,7 @@ public final class LiveVoiceRecorder: VoiceRecorder {
         missedReadings = 0
         keepTime()
         levels = levels.suffix(59) + [min(1, max(0.04, recorder.loudness))]
-        if growth.hasStalled(size: SoundParts.size(of: recorder.url) ?? 0, at: elapsed - earlier) {
-            breakDown(written: earlier + growth.grewAt)
-        }
+        if growth.hasStalled(size: SoundParts.size(of: recorder.url) ?? 0, at: elapsed - earlier) { breakDown() }
     }
 
     private func interrupt() {
@@ -154,10 +156,12 @@ public final class LiveVoiceRecorder: VoiceRecorder {
     }
 
     /// Someone who let the phone ring in their pocket goes on telling, so the story has to go on as well.
-    private func endInterruption(mayGoOn: Bool) {
+    private func endInterruption(mayGoOn: Bool) async {
         guard mayGoOn, let interruptedAt, interruptedAt.duration(to: .now) < device.ringing else { return }
-        // When the microphone isn't free after all, the story stays paused.
-        try? resume()
+        // The other app may need a moment to let go of the microphone.
+        for _ in 0..<Self.attempts where self.interruptedAt != nil && phase == .paused {
+            do { return try resume() } catch { try? await Task.sleep(for: device.pace * Self.patience) }
+        }
     }
 
     private func followStory() {
@@ -167,7 +171,7 @@ public final class LiveVoiceRecorder: VoiceRecorder {
             for await change in changes {
                 switch change {
                 case .began: self?.interrupt()
-                case .ended(let mayGoOn): self?.endInterruption(mayGoOn: mayGoOn)
+                case .ended(let mayGoOn): await self?.endInterruption(mayGoOn: mayGoOn)
                 }
             }
         }

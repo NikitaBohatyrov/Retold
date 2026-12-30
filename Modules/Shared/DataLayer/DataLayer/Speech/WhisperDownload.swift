@@ -36,12 +36,7 @@ struct WhisperDownload: Sendable {
         } catch let error as CancellationError {
             throw error
         } catch {
-            let failure = Self.explained(error)
-            // The files are all there and still no model. One of them is damaged, and a download keeps files it has.
-            if failure == .speechModelNotReady {
-                try? FileManager.default.removeItem(at: root.appending(path: "models"))
-            }
-            throw failure
+            throw Self.explained(error)
         }
     }
 

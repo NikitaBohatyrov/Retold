@@ -1,6 +1,7 @@
 import Domain
 import Foundation
 import Testing
+import UIKit
 @testable import AIConnect
 
 /// AI Connect's own chat in the page, with tools that run in Swift. In the suite of the other AI tests, because they
@@ -52,6 +53,18 @@ extension AIConnectAssistantTests {
         try await assistant.ask("Hi")
 
         try await assistant.waitForChat(toSay: "Hello")
+    }
+
+    @Test(.timeLimit(.minutes(1))) func thePhoneStaysAwakeWhileTheChatIsOpen() async throws {
+        let assistant = PlayedPage.assistant(answer: "() => say('Hello')")
+
+        try await assistant.openChat(Self.chat("b-one")) { _, _ in "" }
+        try await assistant.openChat(Self.chat("b-one")) { _, _ in "" }
+        #expect(UIApplication.shared.isIdleTimerDisabled)
+
+        assistant.closeChat("b-one")
+        assistant.closeChat("b-one")
+        #expect(!UIApplication.shared.isIdleTimerDisabled)
     }
 
     @Test(.timeLimit(.minutes(1))) func twoBooksNeverShareAConversation() async throws {

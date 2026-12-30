@@ -33,6 +33,8 @@ public struct ConnectAIView: View {
     private func load() async {
         do {
             try await assistant.start()
+            // A page that was loaded long ago may have lost the address a sign-in comes back to.
+            try await assistant.serve()
             hasFailed = false
         } catch {
             hasFailed = !Task.isCancelled

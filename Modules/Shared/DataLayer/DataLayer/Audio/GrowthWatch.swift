@@ -4,7 +4,7 @@ struct GrowthWatch {
     /// Seconds without a new byte. The system may collect several seconds of sound before it writes them.
     static let patience = 30.0
 
-    private var size: UInt64 = 0
+    private(set) var size: UInt64 = 0
     /// When the last byte was seen, in seconds into the recording.
     private(set) var grewAt = 0.0
 

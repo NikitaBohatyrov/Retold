@@ -89,6 +89,26 @@ struct WhisperModelTests {
         #expect(fetches.all.count == 2)
     }
 
+    /// A download keeps the files it has, so a damaged one has to go. On a device where the model never loads, that
+    /// must not become a download for every story that waits.
+    @Test func filesThatMakeNoModelAreThrownAwayOnce() async throws {
+        let files = root.appending(path: "models")
+        let downloads = Log<Int>()
+        let model = makeModel { _ in
+            if !FileManager.default.fileExists(atPath: files.path) {
+                try FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
+                downloads.add(1)
+            }
+            throw DomainError.speechModelNotReady
+        }
+
+        for _ in 1...6 {
+            await #expect(throws: DomainError.speechModelNotReady) { try await model.folder() }
+        }
+
+        #expect(downloads.all.count == 2)
+    }
+
     /// The recording that waits for the model did nothing wrong, so it goes on once the model works.
     @Test(arguments: [
         (WhisperError.modelsUnavailable() as any Error, DomainError.speechModelNotReady),

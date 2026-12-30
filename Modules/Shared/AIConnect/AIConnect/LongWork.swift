@@ -12,6 +12,12 @@ final class LongWork {
         running += 1
         guard running == 1 else { return }
         UIApplication.shared.isIdleTimerDisabled = true
+        renew()
+    }
+
+    /// Asks for the time again, which iOS grants anew each time the app was in front.
+    func renew() {
+        guard running > 0, background == .invalid else { return }
         background = UIApplication.shared.beginBackgroundTask(withName: "Writing") { [weak self] in
             self?.leaveBackground()
         }

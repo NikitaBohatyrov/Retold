@@ -17,6 +17,8 @@ final class BookDetailsViewModel {
     let isNew: Bool
 
     @ObservationIgnored private var photoData: Data?
+    /// A photo that is kept but couldn't be read looks like none, and must not be deleted for it.
+    @ObservationIgnored private var hasNewPhoto = false
     @ObservationIgnored private var book: Book
     @ObservationIgnored private let recordingCount: Int
     @ObservationIgnored private let books: BookStore
@@ -70,6 +72,7 @@ final class BookDetailsViewModel {
             guard let data = try await load() else { return }
             guard let small = await CoverPhoto.prepared(data) else { throw CocoaError(.fileReadCorruptFile) }
             photoData = small
+            hasNewPhoto = true
             photo = UIImage(data: small)
         } catch {
             show(error)
@@ -78,6 +81,7 @@ final class BookDetailsViewModel {
 
     func removePhoto() {
         photoData = nil
+        hasNewPhoto = true
         photo = nil
     }
 
@@ -88,7 +92,7 @@ final class BookDetailsViewModel {
         book.cover = cover
         do {
             try await books.save(book)
-            try await books.setPhoto(photoData, of: book.id)
+            if hasNewPhoto { try await books.setPhoto(photoData, of: book.id) }
             UserDefaults.standard.set(book.author, forKey: Self.authorKey)
             onSaved(book.id)
         } catch {

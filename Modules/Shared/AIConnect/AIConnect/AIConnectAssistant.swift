@@ -28,6 +28,7 @@ public final class AIConnectAssistant: NSObject, WritingAssistant {
     /// The tool calls the page waits for, so that it can stop them.
     @ObservationIgnored private var toolCalls: [String: Task<String, any Error>] = [:]
     @ObservationIgnored private let longWork = LongWork()
+    @ObservationIgnored private var isChatOpen = false
     @ObservationIgnored private let log = Logger(subsystem: "com.retold.app", category: "ai")
 
     /// `siteKey` is the TensorPass key that lets readers use a TensorPass plan. Without it they can connect OpenRouter.
@@ -119,6 +120,9 @@ public final class AIConnectAssistant: NSObject, WritingAssistant {
         try await serve()
         try Task.checkCancellation()
         toolHandlers[setup.id] = onTool
+        // The page writes its answers by itself, so the phone stays awake for as long as the chat is open.
+        if !isChatOpen { longWork.begin() }
+        isChatOpen = true
         scaleChat()
         _ = try await webView.callAsyncJavaScript(
             "await window.retold.openChat(JSON.parse(chat));", arguments: ["chat": try AIChatPayload(setup).json()],
@@ -136,6 +140,8 @@ public final class AIConnectAssistant: NSObject, WritingAssistant {
     func closeChat(_ id: String) {
         toolHandlers[id] = nil
         for (call, work) in toolCalls where call.hasPrefix(id + ":") { work.cancel() }
+        if isChatOpen { longWork.end() }
+        isChatOpen = false
         tellPage("closeChat")
     }
 
@@ -207,6 +213,7 @@ public final class AIConnectAssistant: NSObject, WritingAssistant {
     /// iOS takes a listening socket away from an app it suspends, and does not always say so. A reader who left for
     /// Mail to get a sign-in code would come back to an address that no longer answers.
     @objc private func cameToForeground() {
+        longWork.renew()
         closeAddress()
         guard starting != nil else { return }
         Task {
