@@ -54,8 +54,8 @@ public struct BookPageView: View {
     /// On screen the closed book lies on the table. In print the cover is the whole page, with nothing beside it.
     private var paper: Color {
         switch page.content {
-        case .outside where style.isPrint: .clear
-        case .outside, .cover where !style.isPrint: Color(.systemBackground)
+        case .outside: style.isPrint ? .clear : Color(.systemBackground)
+        case .cover where !style.isPrint: Color(.systemBackground)
         default: style.isPrint ? .white : .page
         }
     }

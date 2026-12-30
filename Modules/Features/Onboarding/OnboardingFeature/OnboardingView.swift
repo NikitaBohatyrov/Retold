@@ -30,10 +30,9 @@ struct OnboardingView: View {
 
     private var controls: some View {
         HStack {
-            if !isLast {
-                Button("Skip", action: coordinator.skip).buttonStyle(.borderless)
-                    .accessibilityShowsLargeContentViewer()
-            }
+            Button("Skip", action: coordinator.skip).buttonStyle(.borderless)
+                .accessibilityShowsLargeContentViewer()
+                .opacity(isLast ? 0 : 1).disabled(isLast).accessibilityHidden(isLast)
             Spacer()
             Button {
                 withAnimation(reduceMotion || isLast ? nil : Motion.layout) { coordinator.goOn() }
