@@ -8,6 +8,9 @@ see what it was about, pick a few, and the AI works them into the chapters of a 
 
 ![The shelf, a page of a book, a new chapter to keep or discard, and the chat about the book](docs/screens.png)
 
+[Watch it in a minute](docs/retold.mp4), with sound. It is filmed with sample stories, scripted AI answers and an
+AI-generated voice.
+
 > A first version, made to find out what AI Connect can do inside a native app. Signing in with a TensorPass account
 > and writing with it work. Long recordings, phone calls in the middle of a story and Whisper on older iPhones still
 > need more testing.
@@ -96,3 +99,9 @@ scripts/run.sh <simulator id> -mock   # sample stories, and an AI that is only p
 ```
 
 The AI page is already built into the app. To change it, edit `AIPage/src` and run `npm ci && npm run build` in `AIPage`.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The AI page built into the app contains AI Connect by TensorPass
+(Apache 2.0) and React (MIT), whose licences are in [AIPage/licenses](AIPage/licenses). The sample recordings are not
+part of the licence: they were made with ElevenLabs for this app.
