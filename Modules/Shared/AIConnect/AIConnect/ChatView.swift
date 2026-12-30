@@ -1,7 +1,7 @@
 import Domain
 import SwiftUI
 
-/// A chat with the reader's own AI. Without an account it is "Connect your AI", and turns into the chat once there is
+/// A chat with the reader's own AI. Without an account it is "AI Connect", and turns into the chat once there is
 /// one.
 public struct ChatView: View {
     let assistant: AIConnectAssistant
@@ -24,6 +24,7 @@ public struct ChatView: View {
                 canAnswer: assistant.connection.canAnswer, attempt: attempt, losses: assistant.pageLosses
             )) { await open() }
             .onChange(of: typeSize) { if isOpen { assistant.scaleChat() } }
+            .payment(for: assistant)
             .onDisappear { assistant.closeChat(setup.id) }
     }
 

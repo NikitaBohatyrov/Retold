@@ -52,7 +52,10 @@ extension AIConnectAssistantTests {
     }
 
     @Test(.timeLimit(.minutes(1))) func leavingASignInLetsTheNextTaskSayWhatIsMissing() async throws {
-        let assistant = AIConnectAssistant(files: { try AIPageFiles.bundled(siteKey: nil) })
+        let assistant = AIConnectAssistant(
+            files: { try AIPageFiles.bundled(siteKey: PlayedPage.siteKey) },
+            userScripts: [PlayedPage.script(PlayedPage.quiet)]
+        )
         try await assistant.start()
         try await assistant.page("await window.retold.state(); document.querySelector('#actions button').click();")
         for await window in Observations({ assistant.signInWindow }) where window != nil { break }

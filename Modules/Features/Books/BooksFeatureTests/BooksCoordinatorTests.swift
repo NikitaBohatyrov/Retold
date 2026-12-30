@@ -59,7 +59,24 @@ struct BooksCoordinatorTests {
         #expect(coordinator.router.cover == .reader("b-harbour"))
     }
 
-    private func makeCoordinator() -> BooksCoordinator {
+    @Test func aiConnectClosesBackToTheShelf() {
+        var close: (() -> Void)?
+        let coordinator = makeCoordinator { onDone in
+            close = onDone
+            return AnyView(EmptyView())
+        }
+        coordinator.router.present(.aiConnect)
+
+        _ = coordinator.aiConnect()
+        close?()
+
+        #expect(close != nil)
+        #expect(coordinator.router.sheet == nil)
+    }
+
+    private func makeCoordinator(
+        connectAI: @escaping (_ onDone: @escaping () -> Void) -> AnyView = { _ in AnyView(EmptyView()) }
+    ) -> BooksCoordinator {
         let recordings = InMemoryRecordingRepository(SampleStories.recordings)
         return BooksCoordinator(dependencies: .init(
             books: BookStore(repository: InMemoryBookRepository([SampleStories.book])),
@@ -67,7 +84,7 @@ struct BooksCoordinatorTests {
                 repository: recordings, transcriber: PlayedTranscriber(), digester: PlayedDigester()
             )),
             player: PlayedVoicePlayer(), write: WriteBookUseCase(assistant: SampleStories.assistant(pace: .zero)),
-            connectAI: { _ in AnyView(EmptyView()) }, chat: { _, _ in AnyView(EmptyView()) }
+            connectAI: connectAI, chat: { _, _ in AnyView(EmptyView()) }
         ))
     }
 }

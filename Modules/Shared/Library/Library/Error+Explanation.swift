@@ -32,13 +32,17 @@ extension Error {
         case DomainError.notFound:
             String(localized: "This recording's sound is missing.")
         case WritingError.notConnected:
-            String(localized: "Connect an AI account to write your book.")
+            String(localized: "Retold writes with AI Connect by TensorPass. Sign in there to write your book.")
         case WritingError.outOfCredit:
-            String(localized: "Your AI account has no credit left. Add some, or connect another account.")
+            String(localized: """
+            Your TensorPass account has no plan, or its plan is used up for now. You can choose one in AI Connect.
+            """)
         case WritingError.failed(let reason):
             String(localized: "The writing stopped: \(reason)")
         case WritingError.busy:
-            String(localized: "Your AI account has reached its limit for now, or its provider is busy. Wait a little.")
+            String(localized: """
+            Your TensorPass account has reached its limit for now, or TensorPass is busy. Wait a little.
+            """)
         case WritingError.offline:
             String(localized: "Your AI can't be reached. Check that this phone is online.")
         case WritingError.unfinished:

@@ -34,8 +34,8 @@ enum OnboardingStep: Int, CaseIterable, Identifiable {
             Tap the cover to open it. Page through it, tap a paragraph to hear yourself tell it, or print it.
             """)
         case .connect: String(localized: """
-            Retold writes with an AI account of your own. Only the words of the stories you choose are sent to it, \
-            never your voice.
+            AI Connect by TensorPass does, with an account of your own. Only the words of the stories you choose are \
+            sent, never your voice.
             """)
         }
     }

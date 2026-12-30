@@ -8,14 +8,16 @@ import WebKit
 
 /// Writes with the reader's own AI account, through TensorPass's AI Connect SDK.
 ///
-/// The SDK is JavaScript, so it runs in one web view this class owns. The reader sees that page only in "Connect your
-/// AI". For everything else Swift sends a `WritingTask` in, the SDK runs the conversation, and each tool call comes
+/// The SDK is JavaScript, so it runs in one web view this class owns. The reader sees that page only in "AI
+/// Connect" and in the chat. For everything else Swift sends a `WritingTask` in, the SDK runs the conversation, and each tool call comes
 /// back here.
 @Observable
 public final class AIConnectAssistant: NSObject, WritingAssistant {
     public internal(set) var connection = AIConnection.unknown
     /// The provider's sign-in window, shown over the page while it is open.
     var signInWindow: WKWebView?
+    /// Where TensorPass takes the payment for a plan, while the reader is there.
+    var paymentPage: PaymentPage?
     /// Counts the times iOS ended the page's process, so that a screen showing the page can load it again.
     private(set) var pageLosses = 0
 
@@ -28,10 +30,13 @@ public final class AIConnectAssistant: NSObject, WritingAssistant {
     /// The tool calls the page waits for, so that it can stop them.
     @ObservationIgnored private var toolCalls: [String: Task<String, any Error>] = [:]
     @ObservationIgnored private let longWork = LongWork()
-    @ObservationIgnored private var isChatOpen = false
+    @ObservationIgnored private(set) var isChatOpen = false
+    /// Opens a link from the chat in Safari.
+    @ObservationIgnored var openOutside: (URL) -> Void = { UIApplication.shared.open($0) }
     @ObservationIgnored private let log = Logger(subsystem: "com.retold.app", category: "ai")
 
-    /// `siteKey` is the TensorPass key that lets readers use a TensorPass plan. Without it they can connect OpenRouter.
+    /// `siteKey` is the TensorPass key that lets readers sign in and use their TensorPass plan. Without it
+    /// nobody can sign in.
     public convenience init(siteKey: String?) {
         self.init(files: { try AIPageFiles.bundled(siteKey: siteKey) }, dataStore: .default())
     }
@@ -112,7 +117,7 @@ public final class AIConnectAssistant: NSObject, WritingAssistant {
         return try JSONDecoder().decode(AITaskReply.self, from: Data(text.utf8)).answer()
     }
 
-    /// Puts the chat on the page in place of "Connect your AI". A conversation the reader had about the same thing
+    /// Puts the chat on the page in place of "AI Connect". A conversation the reader had about the same thing
     /// is still there.
     func openChat(_ setup: ChatSetup, onTool: @escaping ChatToolHandler) async throws {
         try await start()
@@ -154,6 +159,9 @@ public final class AIConnectAssistant: NSObject, WritingAssistant {
         signInWindow = nil
         tellPage("cancelSignIn")
     }
+
+    /// The page looks at the plan again, which the reader may have paid for.
+    func leavePayment() { tellPage("returned") }
 
     /// Makes sure the page's address answers, which a sign-in needs to come back to.
     func serve() async throws {
@@ -216,6 +224,7 @@ public final class AIConnectAssistant: NSObject, WritingAssistant {
         longWork.renew()
         closeAddress()
         guard starting != nil else { return }
+        tellPage("returned")
         Task {
             do { try await serve() } catch { log.error("The AI page's address is gone: \(error)") }
         }

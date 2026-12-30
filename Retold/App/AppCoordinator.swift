@@ -45,7 +45,7 @@ final class AppCoordinator {
         let assistant = container.aiConnect
         onboarding = OnboardingCoordinator(
             speech: container.speech, isAIConnected: { assistant.connection.canAnswer },
-            // "Connect your AI" loads the same page again if this fails, and says what went wrong.
+            // "AI Connect" loads the same page again if this fails, and says what went wrong.
             findAI: { try? await assistant.start() },
             connectAI: { AnyView(ConnectAIView(assistant: assistant, onDone: $0)) },
             onDone: { [weak self] in

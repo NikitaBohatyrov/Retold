@@ -10,6 +10,7 @@ struct ShelfView: View {
     let onOpen: (Book.ID) -> Void
     let onEditDetails: (Book.ID) -> Void
     let onNew: () -> Void
+    let onOpenAI: () -> Void
     let onOpenSample: () async throws -> Void
     @State private var width = 0.0
     @State private var bookToDelete: Book?
@@ -39,7 +40,12 @@ struct ShelfView: View {
             }
         }
         .navigationTitle("Books")
-        .toolbar { Button("New book", systemImage: "plus", action: onNew) }
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button("AI Connect", systemImage: "sparkles", action: onOpenAI)
+            }
+            ToolbarItem(placement: .primaryAction) { Button("New book", systemImage: "plus", action: onNew) }
+        }
         .task { await attempt { try await store.load() } }
         .confirmationDialog(
             "Delete this book?",

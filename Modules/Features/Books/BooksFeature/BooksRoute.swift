@@ -8,6 +8,8 @@ public enum BooksRoute: Hashable, Identifiable {
     case reader(Book.ID)
     case printing(Book.ID)
     case talking(Book.ID)
+    /// The account the AI writes with.
+    case aiConnect
 
     public var id: Self { self }
 }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "Connect your AI", as a screen of its own.
+/// "AI Connect", as a screen of its own: signing in to TensorPass and its plans.
 public struct ConnectAIView: View {
     let assistant: AIConnectAssistant
     let onDone: () -> Void
@@ -16,7 +16,8 @@ public struct ConnectAIView: View {
         ConnectAIPage(assistant: assistant)
             .opacity(hasFailed ? 0 : 1)
             .overlay { if hasFailed { AIPageFailure { attempt += 1 } } }
-            .navigationTitle("Your AI")
+            .payment(for: assistant)
+            .navigationTitle("AI Connect")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

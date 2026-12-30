@@ -2,7 +2,7 @@ import Foundation
 
 /// Why the AI could not finish a piece of writing.
 public enum WritingError: Error, Equatable, Sendable {
-    /// No account is connected, or it no longer lets the app in: the app opens "Connect your AI".
+    /// No account is connected, or it no longer lets the app in: the app opens "AI Connect".
     case notConnected
     /// The account has no credit, plan or free answers left.
     case outOfCredit

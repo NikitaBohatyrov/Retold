@@ -11,7 +11,7 @@ public final class BooksCoordinator {
         let recordings: RecordingStore
         let player: any VoicePlayer
         let write: WriteBookUseCase
-        /// "Connect your AI", which belongs to another module. It gets the action that closes it.
+        /// "AI Connect", which belongs to another module. It gets the action that closes it.
         let connectAI: (_ onDone: @escaping () -> Void) -> AnyView
         /// A chat with the reader's AI, which belongs to the same module.
         let chat: (ChatSetup, @escaping ChatToolHandler) -> AnyView
@@ -67,6 +67,7 @@ public final class BooksCoordinator {
             onOpen: { [weak self] in self?.router.presentFullScreen(.reader($0)) },
             onEditDetails: { [weak self] in self?.router.present(.details($0)) },
             onNew: { [weak self] in self?.makeBook(from: []) },
+            onOpenAI: { [weak self] in self?.router.present(.aiConnect) },
             onOpenSample: { [weak self] in try await self?.openSample() }
         )
     }
@@ -79,6 +80,7 @@ public final class BooksCoordinator {
         case .writing(let job): writing(job)
         case .reader(let id): reader(id).navigationTransition(.zoom(sourceID: id, in: covers))
         case .talking(let id): talk(about: id)
+        case .aiConnect: NavigationStack { aiConnect() }
         case .printing(let id):
             if let book = dependencies.books[id] {
                 PrintPreview(
@@ -87,6 +89,10 @@ public final class BooksCoordinator {
                 )
             }
         }
+    }
+
+    func aiConnect() -> AnyView {
+        dependencies.connectAI { [weak self] in self?.dismissTop() }
     }
 
     private func reader(_ id: Book.ID) -> some View {

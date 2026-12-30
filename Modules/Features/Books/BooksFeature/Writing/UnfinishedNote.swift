@@ -10,7 +10,7 @@ struct UnfinishedNote: View {
         DraftNote(title: "Not all of it is written") {
             Text(text).font(.callout)
             if let onConnect {
-                Button("Your AI account", systemImage: "sparkles", action: onConnect).font(.callout)
+                Button("Open AI Connect", systemImage: "sparkles", action: onConnect).font(.callout)
                     .frame(minHeight: 44)
             }
         }

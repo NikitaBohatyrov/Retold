@@ -9,6 +9,12 @@ extension AIConnectAssistant: WKNavigationDelegate {
     ) async -> WKNavigationActionPolicy {
         guard let url = navigationAction.request.url else { return .cancel }
         if LoopbackServer.serves(url) { return .allow }
+        // The only window the chat opens is the one where a plan is paid for.
+        if webView !== self.webView, isChatOpen, let page = PaymentPage(url) {
+            paymentPage = page
+            signInWindow = nil
+            return .cancel
+        }
         let isSignIn = webView !== self.webView && (url.scheme == "https" || url.absoluteString == "about:blank")
         return isSignIn ? .allow : .cancel
     }
@@ -42,7 +48,7 @@ extension AIConnectAssistant: WKUIDelegate {
     ) -> WKWebView? {
         // A link in the chat has an address from the start. A sign-in gets its own once the window is there.
         if webView === self.webView, let url = navigationAction.request.url, url.scheme == "https" {
-            UIApplication.shared.open(url)
+            openOutside(url)
             return nil
         }
         let window = WKWebView(frame: webView.bounds, configuration: configuration)

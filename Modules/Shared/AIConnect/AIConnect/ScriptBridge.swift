@@ -37,6 +37,10 @@ final class ScriptBridge: NSObject, WKScriptMessageHandlerWithReply {
 extension AIConnectAssistant {
     fileprivate func received(_ event: [String: Any]) {
         if event["kind"] as? String == "stopTool", let call = event["call"] as? String { return stopTool(call) }
+        if event["kind"] as? String == "pay" {
+            paymentPage = (event["page"] as? String).flatMap(URL.init(string:)).flatMap(PaymentPage.init)
+            return
+        }
         guard event["kind"] as? String == "state",
               let data = try? JSONSerialization.data(withJSONObject: event),
               let state = try? JSONDecoder().decode(AIConnection.self, from: data) else { return }

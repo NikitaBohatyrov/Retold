@@ -19,7 +19,7 @@ struct AIConnectAssistantTests {
 
     @Test func aToolCallReachesSwiftAndItsResultReachesTheModel() async throws {
         let assistant = AIConnectAssistant(
-            files: { try AIPageFiles.bundled(siteKey: nil) }, userScripts: [Self.script(Self.playedProvider)]
+            files: { try AIPageFiles.bundled(siteKey: PlayedPage.siteKey) }, userScripts: [Self.script(Self.playedProvider)]
         )
         let tool = WritingTool(name: "add_passage", description: "Adds a passage", parameters: [
             .init(name: "text", kind: .string, description: "The passage"),
@@ -41,7 +41,7 @@ struct AIConnectAssistantTests {
     /// The page tells it shortly after it has loaded, with no task run and nothing tapped.
     @Test(.timeLimit(.minutes(1))) func aSignInThatWasKeptIsFoundByLoadingThePage() async throws {
         let assistant = AIConnectAssistant(
-            files: { try AIPageFiles.bundled(siteKey: nil) }, userScripts: [Self.script(Self.playedProvider)]
+            files: { try AIPageFiles.bundled(siteKey: PlayedPage.siteKey) }, userScripts: [Self.script(Self.playedProvider)]
         )
         #expect(!assistant.connection.canAnswer)
 
@@ -55,9 +55,8 @@ struct AIConnectAssistantTests {
         WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
     }
 
-    /// A made-up OpenRouter sign-in, whose first answer calls the tool and whose second reads the result.
-    private static let playedProvider = """
-    localStorage.setItem('aiconnect:web-account', JSON.stringify({ account: 'openrouter', key: 'test-not-a-key' }));
+    /// A made-up TensorPass sign-in, whose first answer calls the tool and whose second reads the result.
+    private static let playedProvider = PlayedPage.signedIn + """
     const sse = (deltas) => new Response(deltas.map((d) => 'data: ' + JSON.stringify(d) + '\\n\\n').join('')
       + 'data: [DONE]\\n\\n', { status: 200, headers: { 'content-type': 'text/event-stream' } });
     window.fetch = async (input, init) => {

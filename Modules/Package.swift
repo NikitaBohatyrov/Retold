@@ -51,7 +51,7 @@ let package = Package(
             name: "DataLayerTests", dependencies: ["DataLayer", "Domain", "PreviewSupport"],
             path: "Shared/DataLayer/DataLayerTests", swiftSettings: logic
         ),
-        // TensorPass's AI Connect SDK as Domain's WritingAssistant, with the "Connect your AI" screen. Its tests are in
+        // TensorPass's AI Connect SDK as Domain's WritingAssistant, with the "AI Connect" screen. Its tests are in
         // the app's test target, because a web view needs an app to run in.
         .target(
             name: "AIConnect", dependencies: ["Domain"], path: "Shared/AIConnect/AIConnect",

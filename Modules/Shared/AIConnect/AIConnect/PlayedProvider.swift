@@ -8,13 +8,16 @@ extension AIConnectAssistant {
     /// one with "simpler" changes pages, one with "from now on" leaves a rule, "wait" takes until it is stopped, and
     /// "offline" and "credit" fail.
     public static func played() -> AIConnectAssistant {
-        AIConnectAssistant(files: { try AIPageFiles.bundled(siteKey: nil) }, userScripts: [
+        AIConnectAssistant(files: { try AIPageFiles.bundled(siteKey: "tpk_played") }, userScripts: [
             WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true),
         ])
     }
 
     private static let script = """
-    localStorage.setItem('aiconnect:web-account', JSON.stringify({ account: 'openrouter', key: 'played' }));
+    localStorage.setItem('aiconnect:web-account', JSON.stringify({
+      account: 'tensorpass', accessToken: 'played', refreshToken: 'played', expiresAt: Date.now() + 1e10
+    }));
+    navigator.sendBeacon = () => true;
     (() => {
       const lines = (events) => events.map((event) => 'data: ' + JSON.stringify(event) + '\\n\\n');
       const pause = (time, signal) => new Promise((done, stop) => {
@@ -61,6 +64,9 @@ extension AIConnectAssistant {
           + '\\n\\n- What did you do after the bakery?\\n- Who else lived at the harbour?'),
       ];
       window.fetch = async (input, init) => {
+        if (String(input.url ?? input).endsWith('/subscription')) {
+          return new Response(JSON.stringify({ status: 'active', plan: 'pro', levels: [], plans: [] }));
+        }
         if (!String(input.url ?? input).endsWith('/chat/completions')) { return refuse(404, 'Not here'); }
         const messages = JSON.parse(init.body).messages;
         const asked = messages.findLastIndex((message) => message.role === 'user');

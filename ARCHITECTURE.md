@@ -15,7 +15,7 @@ Read this before adding or moving code. When a decision changes, update this fil
 | `Core/` | `Domain` | Recordings, books, the manuscript format, the AI's editing rules, protocols for everything outside |
 | | `Navigation` | `Router` |
 | `Shared/` | `DataLayer` | Files, microphone, playback, transcription, summaries |
-| | `AIConnect` | TensorPass's AI Connect SDK as a `WritingAssistant`, its "Connect your AI" screen and its chat |
+| | `AIConnect` | TensorPass's AI Connect SDK as a `WritingAssistant`, its "AI Connect" screen and its chat |
 | | `Library` | The recordings and books in memory, which every feature reads |
 | | `DesignSystem` | Colours, spacing, shared components |
 | | `Publishing` | A book as pages: cover, page layout, print PDF, web copy |
@@ -30,7 +30,7 @@ The app target holds the composition root (`AppContainer`), `AppCoordinator`, `R
 
 - A feature never imports another feature, `DataLayer` or `AIConnect`. It says what happened through its coordinator's
   `Outputs`, and `AppCoordinator` decides what comes next.
-- A screen from another module is handed in as a view builder, as "Connect your AI" is to `BooksFeature`.
+- A screen from another module is handed in as a view builder, as "AI Connect" is to `BooksFeature`.
 - Coordinators, routes and flow views are `public`. Screens and view models stay internal.
 - Sources sit in a folder named after the target, with its tests beside it: `Domain/Domain`, `Domain/DomainTests`.
 - A module exists when two others need it or the compiler has to hold a boundary. Until then it is a folder.
@@ -63,3 +63,5 @@ The app target holds the composition root (`AppContainer`), `AppCoordinator`, `R
 | 2026-12-30 | The phone stays awake while the AI writes | A locked phone suspends the app, and the answer that was on its way would have to be paid for again |
 | 2026-12-30 | What the person had taken out of a half-written recording is kept in the manuscript (`out`, `outt`) | Writing the rest would take it for forgotten and bring it back |
 | 2026-12-30 | The sample book is in `Library`, with all its transcripts, and only an empty shelf offers it | It never mixes with someone's own stories unasked, and looking at it downloads nothing |
+| 2026-12-31 | TensorPass is the only account the app offers | Retold is an app for AI Connect, and one account keeps the first run simple. Accounts in TensorPass's wallet cannot be reached from another app's web view |
+| 2026-12-31 | A plan is paid for in Safari's own view inside the app | A card number belongs on a page Retold cannot read. The page looks at the plan again when that view closes |

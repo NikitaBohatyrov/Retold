@@ -1,12 +1,21 @@
 import WebKit
 @testable import AIConnect
 
-/// The real AI page with a made-up OpenRouter sign-in, and a provider that answers each request with what `answer`, a
+/// The real AI page with a made-up TensorPass sign-in, and a provider that answers each request with what `answer`, a
 /// JavaScript function of the request's messages, gives.
 enum PlayedPage {
+    static let siteKey = "tpk_test"
+    /// The SDK tells TensorPass of each page that loads with a site key, which a test must not do.
+    static let quiet = "navigator.sendBeacon = () => true;"
+    static let signedIn = quiet + """
+    localStorage.setItem('aiconnect:web-account', JSON.stringify({
+      account: 'tensorpass', accessToken: 'test', refreshToken: 'test', expiresAt: Date.now() + 1e10
+    }));
+    """
+
     static func assistant(answer: String) -> AIConnectAssistant {
-        AIConnectAssistant(files: { try AIPageFiles.bundled(siteKey: nil) }, userScripts: [script("""
-        localStorage.setItem('aiconnect:web-account', JSON.stringify({ account: 'openrouter', key: 'test-not-a-key' }));
+        AIConnectAssistant(files: { try AIPageFiles.bundled(siteKey: siteKey) }, userScripts: [script("""
+        \(signedIn)
         window.asked = 0;
         window.fetchReal = window.fetch.bind(window);
         const say = (text) => ({ delta: { role: 'assistant', content: text }, finish_reason: 'stop' });

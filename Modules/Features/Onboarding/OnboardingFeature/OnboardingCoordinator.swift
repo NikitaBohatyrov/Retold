@@ -16,7 +16,7 @@ public final class OnboardingCoordinator {
     @ObservationIgnored let isAIConnected: () -> Bool
     /// Looks for an account that was connected before. `isAIConnected` is false until that is known.
     @ObservationIgnored let findAI: () async -> Void
-    /// "Connect your AI", which belongs to another module. It gets the action that closes it.
+    /// "AI Connect", which belongs to another module. It gets the action that closes it.
     @ObservationIgnored let connectAI: (_ onDone: @escaping () -> Void) -> AnyView
     @ObservationIgnored private(set) var preparation: Task<Void, Never>?
     @ObservationIgnored private let onDone: () -> Void

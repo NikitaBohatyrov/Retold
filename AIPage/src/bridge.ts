@@ -1,9 +1,9 @@
-// The page Retold shows in "Connect your AI" and in "Talk to your book", and keeps loaded behind its other screens.
+// The page Retold shows in "AI Connect" and in "Talk to your book", and keeps loaded behind its other screens.
 // Swift asks it to run writing tasks; the AI Connect SDK answers with the reader's own account and calls back into
 // Swift for the book's tools.
 
 import { AiConnect, answeringState, failureCodeOf, runConversation } from '@tensorpass/aiconnect';
-import type { ConnectionState, ToolDefinition, WebAccountId } from '@tensorpass/aiconnect';
+import type { ConnectionState, PlanOffer, ToolDefinition } from '@tensorpass/aiconnect';
 import { nativeTools, tell } from './native';
 import type { ChatOptions } from './native';
 
@@ -12,7 +12,13 @@ interface Task {
 }
 
 const config = window.retoldConfig ?? {};
-const client = new AiConnect({
+
+/** Offers TensorPass alone, here and in the chat, which asks the client what it can offer. */
+class TensorPassConnect extends AiConnect {
+  override get webAccounts() { return super.webAccounts.filter((id) => id === 'tensorpass'); }
+}
+
+const client = new TensorPassConnect({
   siteKey: config.siteKey || undefined,
   freeAnswers: config.freeAnswers ?? false,
   signInCallback: '/callback.html',
@@ -92,15 +98,61 @@ function button(title: string, plain: boolean, action: () => void): HTMLButtonEl
   return element;
 }
 
-const NAMES: Record<WebAccountId, string> = { openrouter: 'OpenRouter', tensorpass: 'TensorPass' };
+function price(offer: PlanOffer): string {
+  if (!offer.price) {
+    return `Choose ${offer.name}`;
+  }
+  const format = new Intl.NumberFormat('en', { style: 'currency', currency: offer.price.currency });
+  const amount = offer.price.amount / 10 ** (format.resolvedOptions().maximumFractionDigits ?? 2);
+  return `Choose ${offer.name}, ${format.format(amount)} a month`;
+}
+
+// Only the newest look at the plan may draw, and only while the account it asked about is still there.
+let look = 0;
+
+/** Tells whether the account has a plan to write with, and offers the plans when it has none. */
+async function drawPlan(status: HTMLElement, actions: HTMLElement): Promise<void> {
+  look += 1;
+  const mine = look;
+  const access = client.planAccess();
+  if (!access) {
+    return;
+  }
+  const signOut = button('Sign out', true, () => void client.disconnect());
+  try {
+    const subscription = await access.subscription();
+    if (mine !== look) {
+      return;
+    }
+    if (subscription.status === 'active') {
+      status.textContent = 'You are signed in to TensorPass, and your plan is active. Retold is ready to write.';
+      return;
+    }
+    status.textContent = 'You are signed in to TensorPass. Choose a plan to write with. You pay on TensorPass\'s page. '
+      + 'Without a plan there may be a few free answers, from AI that may learn from what it is sent.';
+    actions.replaceChildren(...subscription.plans.map((offer) => button(price(offer), false, () => {
+      access.billingPage(offer.id).then(
+        (page) => tell({ kind: 'pay', page }),
+        () => { status.textContent = 'TensorPass did not open its payment page. Try again.'; },
+      );
+    })), signOut);
+  } catch {
+    if (mine === look) {
+      status.textContent = 'You are signed in to TensorPass. Your plan could not be checked just now.';
+      actions.replaceChildren(button('Check again', false, () => draw(client.state)), signOut);
+    }
+  }
+}
 
 function draw(state: ConnectionState): void {
   const status = document.getElementById('status')!;
   const actions = document.getElementById('actions')!;
+  look += 1;
   actions.replaceChildren();
   if (state.status === 'connected') {
-    status.textContent = `Connected to ${state.providerName}.`;
+    status.textContent = `You are signed in to ${state.providerName}.`;
     actions.append(button('Sign out', true, () => void client.disconnect()));
+    void drawPlan(status, actions);
     return;
   }
   if (state.status === 'signingIn') {
@@ -112,10 +164,12 @@ function draw(state: ConnectionState): void {
     status.textContent = 'Checking your connection…';
     return;
   }
-  status.textContent = failureOf(state)
-    ?? 'You sign in on their page. Retold never sees your password, and only text leaves this device.';
-  for (const id of client.webAccounts) {
-    actions.append(button(`Continue with ${NAMES[id]}`, false, () => void client.signIn(id)));
+  const [account] = client.webAccounts;
+  if (account) {
+    status.textContent = failureOf(state) ?? 'New to TensorPass? You can create your account on the same page.';
+    actions.append(button('Continue with TensorPass', false, () => void client.signIn(account)));
+  } else {
+    status.textContent = 'This copy of Retold has no TensorPass site key, so nobody can sign in.';
   }
   if (summary(state).isFree) {
     actions.append(button('Use free answers', true, () => tell({ kind: 'useFree' })));
@@ -174,12 +228,24 @@ const changed = (state: ConnectionState) => {
   tell({ kind: 'state', ...summary(state) });
 };
 client.subscribe(changed);
+// A reader who comes back from paying finds the plan they chose.
+window.addEventListener('focus', () => {
+  if (client.state.status === 'connected' && !document.getElementById('connect')!.hidden) {
+    draw(client.state);
+  }
+});
 window.retold = {
   run,
   cancel: (id: string) => running.get(id)?.abort(),
   cancelSignIn: () => client.cancelSignIn(),
   openChat,
   scale,
+  // iOS does not always tell a page that the app is in front again. A sign-in would take it for a closed window.
+  returned: () => {
+    if (client.state.status !== 'signingIn') {
+      window.dispatchEvent(new Event('focus'));
+    }
+  },
   closeChat: () => {
     opening += 1;
     closeChat();

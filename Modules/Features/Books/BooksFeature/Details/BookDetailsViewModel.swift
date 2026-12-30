@@ -60,7 +60,7 @@ final class BookDetailsViewModel {
             : String(localized: "New stories are told in this tone. Retell a chapter to change what is written.")
         guard recordingCount > 0 else { return note }
         let sent = String(localized: """
-        To write, Retold sends the words of the recordings to your AI account. The sound stays on this phone.
+        To write, Retold sends the words of the recordings to AI Connect by TensorPass. The sound stays on this phone.
         """)
         return note + "\n\n" + sent
     }

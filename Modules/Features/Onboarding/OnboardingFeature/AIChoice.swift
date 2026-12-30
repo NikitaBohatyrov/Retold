@@ -8,9 +8,9 @@ struct AIChoice: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             if coordinator.isAIConnected() {
-                Label("Your AI is connected", systemImage: "checkmark.circle.fill")
+                Label("Connected to TensorPass", systemImage: "checkmark.circle.fill")
             } else {
-                Button("Connect your AI") { coordinator.isConnecting = true }
+                Button("Set up AI Connect") { coordinator.isConnecting = true }
                     .buttonStyle(.bordered).controlSize(.large)
                 Text("You can also do this when you make your first book.").font(.footnote).foregroundStyle(.secondary)
             }

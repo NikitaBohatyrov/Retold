@@ -36,12 +36,12 @@ struct WritingView: View {
             }
         case .failed(let message, let needsAccount):
             ContentUnavailableView {
-                Label(needsAccount ? "Connect your AI" : "Not written yet", systemImage: "sparkles")
+                Label(needsAccount ? "Set up AI Connect" : "Not written yet", systemImage: "sparkles")
             } description: {
                 Text(message)
             } actions: {
                 if needsAccount {
-                    Button("Connect your AI", action: viewModel.connect).mainButton()
+                    Button("Open AI Connect", action: viewModel.connect).mainButton()
                 } else {
                     Button("Try again", action: viewModel.retry).mainButton()
                 }
@@ -61,7 +61,10 @@ struct WritingView: View {
         if case .writing(let step) = viewModel.state {
             HStack(spacing: Spacing.s) {
                 ProgressView()
-                Text(step).font(.system(.callout, design: .serif)).lineLimit(2)
+                VStack(alignment: .leading) {
+                    Text(step).font(.system(.callout, design: .serif)).lineLimit(2)
+                    Text("AI Connect by TensorPass").font(.caption).foregroundStyle(.secondary)
+                }
                 Spacer(minLength: 0)
                 Button("Stop", action: viewModel.stop)
             }
