@@ -100,6 +100,19 @@ scripts/run.sh <simulator id> -mock   # sample stories, and an AI that is only p
 
 The AI page is already built into the app. To change it, edit `AIPage/src` and run `npm ci && npm run build` in `AIPage`.
 
+## Credits
+
+Retold was built with Claude Code and [iOS Agent Skills](https://github.com/NikitaBohatyrov/ios-agent-skills), my open
+source set of skills for coding agents:
+
+- **Structure and review:** `ios-architecture` for the modules and coordinators, `ios-review-loop` for the rounds of
+  review.
+- **Look and motion:** `ios-animation`, and `swiftui-liquid-glass` by Thomas Ricouard.
+- **Swift:** `swiftui-pro`, `swift-concurrency-pro` and `swift-testing-pro` by Paul Hudson.
+
+The writing and the chat run on [AI Connect](https://github.com/tensorpass/aiconnect) by TensorPass, and
+[WhisperKit](https://github.com/argmaxinc/WhisperKit) by Argmax writes the recordings down.
+
 ## Licence
 
 The code is under the [MIT licence](LICENSE). The AI page built into the app contains AI Connect by TensorPass
