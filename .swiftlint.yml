@@ -1,0 +1,18 @@
+# The defaults, with the few lengths this project keeps to.
+excluded:
+  - build
+  - .claude
+  - AIPage/node_modules
+line_length:
+  warning: 120
+  ignores_urls: true
+identifier_name:
+  min_length: 1
+disabled_rules:
+  - trailing_comma
+  # SwiftUI containers take an action and a view builder all the time.
+  - multiple_closures_with_trailing_closure
+opt_in_rules:
+  - force_unwrapping
+  - first_where
+  - empty_count

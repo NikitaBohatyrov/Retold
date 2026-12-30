@@ -1,0 +1,448 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		000000000000000000A20040 /* Domain in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000A20000 /* Domain */; };
+		000000000000000000A20041 /* Navigation in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000A20001 /* Navigation */; };
+		000000000000000000A20042 /* DataLayer in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000A20002 /* DataLayer */; };
+		000000000000000000A20043 /* AIConnect in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000A20003 /* AIConnect */; };
+		000000000000000000A20044 /* Library in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000A20004 /* Library */; };
+		000000000000000000A20045 /* DesignSystem in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000A20005 /* DesignSystem */; };
+		000000000000000000A20046 /* PreviewSupport in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000A20006 /* PreviewSupport */; };
+		000000000000000000A20047 /* RecordingsFeature in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000A20007 /* RecordingsFeature */; };
+		000000000000000000A20048 /* Publishing in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000A20008 /* Publishing */; };
+		000000000000000000A20049 /* BooksFeature in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000A20009 /* BooksFeature */; };
+		000000000000000000A2004A /* OnboardingFeature in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000A2000A /* OnboardingFeature */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		000000000000000000A1000F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000A10001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 000000000000000000A10004;
+			remoteInfo = Retold;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		000000000000000000A10006 /* Retold.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Retold.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000A10007 /* RetoldTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RetoldTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000A20102 /* Modules */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Modules; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		000000000000000000A1000A /* Retold */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Retold;
+			sourceTree = "<group>";
+		};
+		000000000000000000A1000B /* RetoldTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = RetoldTests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		000000000000000000A20101 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000A20040 /* Domain in Frameworks */,
+				000000000000000000A20041 /* Navigation in Frameworks */,
+				000000000000000000A20042 /* DataLayer in Frameworks */,
+				000000000000000000A20043 /* AIConnect in Frameworks */,
+				000000000000000000A20044 /* Library in Frameworks */,
+				000000000000000000A20045 /* DesignSystem in Frameworks */,
+				000000000000000000A20046 /* PreviewSupport in Frameworks */,
+				000000000000000000A20047 /* RecordingsFeature in Frameworks */,
+				000000000000000000A20048 /* Publishing in Frameworks */,
+				000000000000000000A20049 /* BooksFeature in Frameworks */,
+				000000000000000000A2004A /* OnboardingFeature in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		000000000000000000A10002 = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000A20102 /* Modules */,
+				000000000000000000A1000A /* Retold */,
+				000000000000000000A1000B /* RetoldTests */,
+				000000000000000000A10003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		000000000000000000A10003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000A10006 /* Retold.app */,
+				000000000000000000A10007 /* RetoldTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		000000000000000000A10004 /* Retold */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000A10013 /* Build configuration list for PBXNativeTarget "Retold" */;
+			buildPhases = (
+				000000000000000000A10008 /* Sources */,
+				000000000000000000A20101 /* Frameworks */,
+				000000000000000000A1000C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				000000000000000000A1000A /* Retold */,
+			);
+			name = Retold;
+			packageProductDependencies = (
+				000000000000000000A20000 /* Domain */,
+				000000000000000000A20001 /* Navigation */,
+				000000000000000000A20002 /* DataLayer */,
+				000000000000000000A20003 /* AIConnect */,
+				000000000000000000A20004 /* Library */,
+				000000000000000000A20005 /* DesignSystem */,
+				000000000000000000A20006 /* PreviewSupport */,
+				000000000000000000A20007 /* RecordingsFeature */,
+				000000000000000000A20008 /* Publishing */,
+				000000000000000000A20009 /* BooksFeature */,
+				000000000000000000A2000A /* OnboardingFeature */,
+			);
+			productName = Retold;
+			productReference = 000000000000000000A10006 /* Retold.app */;
+			productType = "com.apple.product-type.application";
+		};
+		000000000000000000A10005 /* RetoldTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000A10016 /* Build configuration list for PBXNativeTarget "RetoldTests" */;
+			buildPhases = (
+				000000000000000000A10009 /* Sources */,
+				000000000000000000A1000D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				000000000000000000A1000E /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				000000000000000000A1000B /* RetoldTests */,
+			);
+			name = RetoldTests;
+			productName = RetoldTests;
+			productReference = 000000000000000000A10007 /* RetoldTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		000000000000000000A10001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2730;
+				LastUpgradeCheck = 2730;
+				TargetAttributes = {
+					000000000000000000A10005 = {
+						TestTargetID = 000000000000000000A10004;
+					};
+				};
+			};
+			buildConfigurationList = 000000000000000000A10010 /* Build configuration list for PBXProject "Retold" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 000000000000000000A10002;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				000000000000000000A20100 /* XCLocalSwiftPackageReference "Modules" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 000000000000000000A10003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				000000000000000000A10004 /* Retold */,
+				000000000000000000A10005 /* RetoldTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		000000000000000000A1000C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000A1000D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		000000000000000000A10008 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000A10009 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		000000000000000000A1000E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 000000000000000000A10004 /* Retold */;
+			targetProxy = 000000000000000000A1000F /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		000000000000000000A10011 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		000000000000000000A10012 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		000000000000000000A10014 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = D3SH42H8W4;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Retold;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Retold records the stories you tell so they can become your book.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.retold.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		000000000000000000A10015 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = D3SH42H8W4;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Retold;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Retold records the stories you tell so they can become your book.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.retold.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		000000000000000000A10017 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.retold.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Retold.app/Retold";
+			};
+			name = Debug;
+		};
+		000000000000000000A10018 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.retold.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Retold.app/Retold";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		000000000000000000A10010 /* Build configuration list for PBXProject "Retold" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000A10011 /* Debug */,
+				000000000000000000A10012 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000A10013 /* Build configuration list for PBXNativeTarget "Retold" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000A10014 /* Debug */,
+				000000000000000000A10015 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000A10016 /* Build configuration list for PBXNativeTarget "RetoldTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000A10017 /* Debug */,
+				000000000000000000A10018 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		000000000000000000A20100 /* XCLocalSwiftPackageReference "Modules" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Modules;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		000000000000000000A20000 /* Domain */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000A20100 /* XCLocalSwiftPackageReference "Modules" */;
+			productName = Domain;
+		};
+		000000000000000000A20001 /* Navigation */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000A20100 /* XCLocalSwiftPackageReference "Modules" */;
+			productName = Navigation;
+		};
+		000000000000000000A20002 /* DataLayer */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000A20100 /* XCLocalSwiftPackageReference "Modules" */;
+			productName = DataLayer;
+		};
+		000000000000000000A20003 /* AIConnect */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000A20100 /* XCLocalSwiftPackageReference "Modules" */;
+			productName = AIConnect;
+		};
+		000000000000000000A20004 /* Library */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000A20100 /* XCLocalSwiftPackageReference "Modules" */;
+			productName = Library;
+		};
+		000000000000000000A20005 /* DesignSystem */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000A20100 /* XCLocalSwiftPackageReference "Modules" */;
+			productName = DesignSystem;
+		};
+		000000000000000000A20006 /* PreviewSupport */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000A20100 /* XCLocalSwiftPackageReference "Modules" */;
+			productName = PreviewSupport;
+		};
+		000000000000000000A20007 /* RecordingsFeature */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000A20100 /* XCLocalSwiftPackageReference "Modules" */;
+			productName = RecordingsFeature;
+		};
+		000000000000000000A20008 /* Publishing */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000A20100 /* XCLocalSwiftPackageReference "Modules" */;
+			productName = Publishing;
+		};
+		000000000000000000A20009 /* BooksFeature */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000A20100 /* XCLocalSwiftPackageReference "Modules" */;
+			productName = BooksFeature;
+		};
+		000000000000000000A2000A /* OnboardingFeature */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000A20100 /* XCLocalSwiftPackageReference "Modules" */;
+			productName = OnboardingFeature;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 000000000000000000A10001 /* Project object */;
+}
